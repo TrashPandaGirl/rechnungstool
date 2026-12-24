@@ -1,0 +1,61 @@
+// Prüft das fertige Setup so, wie es am PC verwendet wird. Aufruf: node windows/pruefe.js Rechnungstool-Setup.exe
+// Ohne Setup läuft nur der Teil im Tool, gegen ein frisch gestartetes Tool ohne Daten.
+// Achtung: installiert und deinstalliert wirklich, daher nur auf einem Wegwerf-PC (GitHub) verwenden.
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const D = require('../datendatei.js');
+
+const setup = process.argv[2] && path.resolve(process.argv[2]);
+const basis = `http://127.0.0.1:${process.env.PORT || 4717}`;
+const lokal = process.env.LOCALAPPDATA || '';
+const programm = path.join(lokal, 'Programs', 'Rechnungstool'), daten = path.join(lokal, 'Rechnungstool-Daten');
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+const schritt = (text) => console.log(`- ${text}`);
+async function api(methode, pfad, d) {
+  const a = await fetch(`${basis}/api/${pfad}`, { method: methode, headers: { origin: basis }, body: Buffer.isBuffer(d) ? d : d && JSON.stringify(d) });
+  const e = await a.json(); assert.ok(a.ok, `${pfad}: ${e.fehler}`); return e;
+}
+async function warteAuf(was, pruefung, sekunden = 60) {
+  for (const ende = Date.now() + sekunden * 1000; Date.now() < ende; await new Promise((ok) => setTimeout(ok, 500))) if (await pruefung()) return;
+  throw new Error(`Nicht eingetreten: ${was}`);
+}
+const laeuft = () => fetch(`${basis}/api/version`).then((a) => a.ok, () => false);
+const installiere = () => execFileSync(setup, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'], { stdio: 'ignore' });
+
+(async () => {
+  if (setup) { schritt('Installieren'); installiere(); await warteAuf('Tool startet nach der Installation', laeuft); }
+
+  schritt('Einrichten');
+  assert.equal((await api('GET', 'einstellungen')).firma, '');
+  await api('POST', 'einrichten', D.packe({ firma: { name: 'Muster KFZ', iban: 'AT00' }, bilder: Object.fromEntries(D.BILDER.map((b) => [b, PNG])), kunden: [{ nr: '1', name: 'Jörg Müller', type: 'Golf' }] }));
+
+  schritt('Rechnung mit PDF');
+  const kunde = (await api('GET', 'kunden?q=muller')).personen[0].fahrzeuge[0];
+  const r = await api('POST', 'rechnungen', { kundeId: kunde.id });
+  await api('PUT', `rechnungen/${r.id}`, { ...r.daten, positionen: [{ text: 'Öl', menge: '1', preis: '10' }] });
+  const fertig = await api('POST', `rechnungen/${r.id}/fertig`);
+  assert.equal(fertig.pdfFehler, null);
+  const pdf = await fetch(`${basis}/rechnung/${r.id}/pdf`);
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf'); assert.ok((await pdf.arrayBuffer()).byteLength > 5000);
+  if (!setup) return;
+
+  schritt('Zweites Mal installieren, wie beim Aktualisieren');
+  installiere(); await warteAuf('Tool startet nach dem Aktualisieren', laeuft);
+  assert.equal((await api('GET', 'einstellungen')).firma, 'Muster KFZ');
+  assert.equal((await api('GET', `rechnungen/${r.id}`)).nr, fertig.nr);
+
+  schritt('Symbol am Desktop öffnet ein sichtbares Fenster');
+  const ps = (befehl) => execFileSync('powershell.exe', ['-NoProfile', '-Command', befehl], { encoding: 'utf8' }).trim();
+  const symbol = ps("Join-Path ([Environment]::GetFolderPath('Desktop')) 'Rechnungstool.lnk'");
+  assert.ok(fs.existsSync(symbol));
+  ps(`Start-Process '${symbol}'`);
+  await warteAuf('Fenster des Tools', () => ps("(Get-Process msedge,chrome -ErrorAction SilentlyContinue).MainWindowTitle -join '|'").includes('Muster KFZ'));
+
+  schritt('Deinstallieren, die Daten bleiben');
+  execFileSync(path.join(programm, 'unins000.exe'), ['/VERYSILENT', '/SUPPRESSMSGBOXES'], { stdio: 'ignore' });
+  await warteAuf('Programm ist weg', () => !fs.existsSync(path.join(programm, 'server.js')));
+  assert.equal(await laeuft(), false);
+  assert.ok(fs.existsSync(path.join(daten, 'rechnungen.db')) && fs.existsSync(path.join(daten, 'firma', 'firma.json')));
+})().then(() => console.log('Alles in Ordnung.'), (e) => { console.error(e); process.exitCode = 1; });

@@ -1,0 +1,4 @@
+daten/
+*.rechnungsdaten
+.DS_Store
+ausgabe/

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rechnungstool</title>
+<link rel="icon" href="/rechnungstool.ico"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <img id="logo" alt="" hidden>
+  <nav>
+    <a href="#/rechnungen">Rechnungen</a><a href="#/kunden">Kunden</a><a href="#/einstellungen">Einstellungen</a>
+  </nav>
+  <a class="knopf haupt" href="#/neu">Neue Rechnung</a>
+</header>
+<div id="modus" hidden><strong>Testmodus</strong> Alles darf ausprobiert werden. Rechnungen und Nummern zählen nicht. <button id="reset">Test zurücksetzen</button></div>
+<div id="update" role="status" hidden></div>
+<main id="inhalt"></main>
+<dialog id="dialog"></dialog>
+<div id="meldung" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+﻿RECHNUNGSTOOL
+
+INSTALLIEREN
+Auf der Website auf "Herunterladen" klicken und die Datei öffnen. Die Website zeigt jeden Schritt.
+Beim ersten Start die Datei mit euren Firmendaten und Kunden vom USB-Stick auswählen.
+Danach das Tool immer über das Symbol "Rechnungstool" am Desktop öffnen und das Fenster einfach schließen.
+
+TESTMODUS
+Das Tool startet im Testmodus (gelber Balken oben). Alles darf ausprobiert werden:
+Rechnungen und Nummern zählen nicht, auf jeder Rechnung steht groß TEST.
+"Test zurücksetzen" löscht alle Testrechnungen und stellt den Kundenstamm wieder her.
+
+WAS IHR TESTEN SOLLTET
+- Kunden suchen, Rechnung schreiben, fertigstellen
+- "Neuer Kunde": Namen tippen und einen Vorschlag anklicken. Anschrift, UID und Notiz werden
+  übernommen, nur das Fahrzeug ist noch einzutragen. Die Kundennummer bleibt gleich.
+- "Neue Rechnung": Kunden suchen und auf sein Fahrzeug klicken. Oben "Rechnung" oder
+  "Barrechnung" wählen, die Nummer (z. B. 27001/bar) steht gleich in der Überschrift.
+- Positionen: Schon verrechnete Bezeichnungen werden beim Tippen samt letztem Preis vorgeschlagen.
+  Anklicken oder mit Pfeiltaste und Enter übernehmen. Am Anfang ist die Liste noch leer.
+- Stundensatz einmal unter "Einstellungen" eintragen, dann steht er in jeder neuen Rechnung.
+- Das Druckfenster öffnet sich von selbst. Einstellen: "Farbe", einseitig, Skalierung 100 %.
+  Es kommen zwei Blätter: in Farbe für den Kunden, in Schwarzweiß für den Ordner.
+- Kundenrechnung falten und ins Fensterkuvert stecken
+- Gedruckt wird auf weißes Papier, der Briefkopf wird mitgedruckt. Wer vorgedrucktes Briefpapier
+  verwendet, stellt das unter "Einstellungen", "Drucken" um. Dann zuerst Briefpapier, danach
+  weißes Papier einlegen.
+- Unter "Einstellungen", "Wohin kommen die Rechnungen?" nachsehen, ob die angezeigten Ordner stimmen (siehe unten).
+  Test-PDFs landen im Ordner Firma\TEST, mit demselben Aufbau.
+- Fehler beheben: fertige Rechnung öffnen, unter "Stimmt etwas nicht?" die passende Zeile wählen
+  (korrigieren, zwischen bar und normal umstellen oder stornieren).
+
+WENN ALLES PASST
+"Einstellungen", "Echtbetrieb starten", Nummer der ersten echten Rechnung eintragen.
+Testrechnungen und Kundenänderungen aus dem Test werden dabei gelöscht, Stundensatz,
+Rechnungsordner und Druckeinstellungen bleiben. Bis zur ersten echten Rechnung könnt ihr noch zurück in den Testmodus.
+
+WO DIE RECHNUNGEN LIEGEN
+Desktop\Firma\Buchhaltung27\Rechnungen\Kunde, Barrechnungen in Buchhaltung27\Rechnungen bar\Kunde.
+Das Jahr kommt vom Rechnungsdatum. Vorhandene Ordner werden verwendet, fehlende legt das Tool an.
+Unter "Einstellungen" steht der ganze Ordnerbaum. Dort lässt sich alles ändern, es gilt sofort:
+Hauptordner, Jahresordner (automatisch oder fest gewählt) und die Namen der zwei Rechnungsordner.
+Ein fest gewähltes Jahr bleibt, bis ihr es wieder auf "Automatisch" stellt.
+Liegt "Firma" woanders: "Durchsuchen" und den Ordner Firma auswählen.
+
+RECHNUNGEN IM ORDNER
+Alle Rechnungen des Tools, die im eingestellten Rechnungsordner liegen, erscheinen in der Liste und
+lassen sich dort öffnen und korrigieren, auch nach einer Neuinstallation. PDFs bitte nicht mit einem
+anderen Programm bearbeiten und neu speichern, sonst erkennt das Tool sie eventuell nicht mehr.
+
+NEUE VERSION
+Steht oben "Neue Version verfügbar", auf "Jetzt aktualisieren" klicken. Alle Daten bleiben.

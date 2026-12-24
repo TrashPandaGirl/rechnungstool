@@ -1,0 +1,125 @@
+:root { --gruen: #a2cd3a; --gruen-dunkel: #4d6b0c; --schwarz: #232323; --linie: #cfd1cc; --grau: #5c5f58; --flaeche: #f3f4f1; --rot: #a81616 }
+* { box-sizing: border-box }
+body { margin: 0; font: 17px/1.45 "Segoe UI", Arial, sans-serif; color: var(--schwarz); background: var(--flaeche) }
+header { display: flex; align-items: center; gap: 28px; background: #232323; padding: 0 24px 0 0; border-bottom: 4px solid var(--gruen) }
+header img { height: 64px; display: block; clip-path: polygon(23.5% 2%, 99% 2%, 99% 98%, 1.5% 98%) }
+nav { display: flex; gap: 4px; flex: 1 }
+nav a { color: #fff; text-decoration: none; padding: 10px 14px; border-radius: 6px }
+nav a:hover { background: #3d3d3d }
+nav a[aria-current] { box-shadow: inset 0 -3px var(--gruen); border-radius: 0 }
+#modus:not([hidden]) { background: #ffd84d; padding: 6px 24px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
+#modus button { min-height: 36px; padding: 4px 14px; margin-left: auto }
+#update:not([hidden]) { background: #e3efc2; border-bottom: 1px solid var(--linie); padding: 10px 24px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
+#update button { margin-left: auto }
+.einrichten nav, .einrichten header .knopf { display: none }
+.einrichten header { min-height: 64px }
+.einrichten main { max-width: 640px; padding-top: 64px }
+.dateiwahl { width: fit-content; font-size: 17px }
+.dateiwahl:has(:focus-visible) { outline: 3px solid #2a6fdb; outline-offset: 2px }
+.dateiwahl input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0 }
+main { padding: 24px; max-width: 1640px; margin: auto }
+main:has(.arbeit) { max-width: 1980px }
+html { scroll-padding: 16px 0 120px } /* Felder nicht hinter der festen Leiste */
+h1 { font-size: 26px; margin: 0 0 16px }
+h2 { font-size: 19px; margin: 0 0 12px }
+button, .knopf { font: inherit; display: inline-block; min-height: 44px; padding: 8px 18px; border: 1px solid #8b8e86; border-radius: 6px; background: #fff; color: var(--schwarz); cursor: pointer; text-decoration: none }
+button:hover, .knopf:hover { background: #ecefe6 }
+.haupt { background: var(--gruen); border-color: var(--gruen); font-weight: 600 }
+.haupt:hover { background: #b3db52 }
+button:disabled { opacity: .5; cursor: default }
+.leise { border-color: transparent; background: none; color: var(--gruen-dunkel); text-decoration: underline }
+.gefahr { color: var(--rot) }
+:focus-visible { outline: 3px solid #2a6fdb; outline-offset: 2px }
+input, select, textarea { font: inherit; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #8b8e86; border-radius: 6px; background: #fff; color: inherit }
+textarea { resize: vertical }
+label { display: block; font-size: 15px; color: var(--grau) }
+label > input, label > select, label > textarea { margin-top: 3px; font-size: 17px; color: var(--schwarz) }
+.zeile { display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
+.raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px }
+.arbeit { display: grid; grid-template-columns: minmax(480px, 1100px) auto; gap: 28px; align-items: start; justify-content: center }
+.block { background: #fff; border: 1px solid var(--linie); border-radius: 8px; padding: 18px 20px; margin-bottom: 16px }
+.kundenkopf { display: flex; justify-content: space-between; gap: 16px; align-items: start }
+.kundenkopf strong { font-size: 19px }
+.baum, .baum ul { list-style: none; margin: 0; padding: 0 }
+.baum ul { margin-left: 13px; border-left: 2px solid var(--linie) }
+.baum ul > li { position: relative; padding-left: 28px }
+.baum ul > li::before { content: ""; position: absolute; left: 0; top: 29px; width: 20px; border-top: 2px solid var(--linie) }
+.baum ul > li:last-child::after { content: ""; position: absolute; left: -2px; top: 31px; bottom: 0; width: 2px; background: #fff }
+.stufe { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 16px 0 8px }
+.stufe svg { width: 28px; height: 28px; fill: #eef6d8; stroke: var(--gruen-dunkel); stroke-width: 1.5; stroke-linejoin: round }
+.stufe strong { font-size: 18px; overflow-wrap: anywhere }
+.stufe label { margin: 4px 0 8px }
+.stufenkopf { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center }
+.marke.da { background: #e3efc2; color: #3b5209 }
+.pfad { overflow-wrap: anywhere }
+.nebentext { color: var(--grau); font-size: 15px }
+table { width: 100%; border-collapse: collapse; background: #fff }
+th { text-align: left; font-size: 15px; font-weight: 600; color: var(--grau); padding: 8px 10px; border-bottom: 2px solid var(--linie) }
+td { padding: 9px 10px; border-bottom: 1px solid var(--linie); vertical-align: top }
+.zahl { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+tbody tr[data-id] { cursor: pointer }
+tbody tr[data-id]:hover, tbody tr[data-id]:focus-visible { background: #f1f7e0 }
+.positionen td { padding: 4px 4px 4px 0; border: 0 }
+.positionen th { border: 0; padding: 0 4px 2px 0 }
+.positionen .zahl { padding-right: 8px }
+.positionen textarea { min-height: 44px; field-sizing: content; resize: none }
+.positionen [data-summe] { line-height: 44px }
+.positionen button { padding: 0; width: 44px }
+.summen { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--linie) }
+.summen .gesamt { font-size: 22px; font-weight: 700 }
+.leiste { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px; padding: 12px 8px; background: var(--flaeche); border-top: 1px solid var(--linie) }
+.leiste .hinweise { margin-bottom: 12px; max-height: 30vh; overflow: auto }
+.betrag { margin-right: 8px }
+.betrag strong { font-size: 22px; font-variant-numeric: tabular-nums }
+[aria-invalid=true] { border: 2px solid var(--rot); background: #fdf1f1 }
+.feldfehler { display: block; margin-top: 4px; color: var(--rot) }
+.vorschau { position: sticky; top: 16px }
+.vorschau .blatt { border: 1px solid var(--linie); background: #fff; overflow: hidden auto }
+.vorschau iframe { border: 0; width: 794px; transform-origin: 0 0; display: block }
+.haken { display: flex; align-items: center; gap: 8px; color: var(--schwarz); font-size: 16px; min-height: 36px }
+.haken input { width: 20px; height: 20px; min-height: 0; margin: 0 }
+.hinweise { margin: 0 0 14px; padding: 12px 16px 12px 34px; background: #fff6d8; border: 1px solid #e3cc77; border-radius: 6px }
+.personen, .auswege { list-style: none; margin: 0; padding: 0 }
+.personen { background: #fff; border: 1px solid var(--linie); border-radius: 8px }
+.personen > li { display: grid; grid-template-columns: minmax(260px, 2fr) 3fr; gap: 8px 24px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--linie) }
+.personen > li:last-child, .auswege > li:last-child { border-bottom: 0 }
+.personen strong { font-size: 18px }
+.fahrzeuge { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.fahrzeug span { color: var(--grau) }
+div.fahrzeug { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-radius: 6px }
+div.fahrzeug > div { flex: 0 1 300px }
+div.fahrzeug ~ .leise { margin-left: -18px }
+div.fahrzeug.gesucht { padding: 4px 4px 4px 12px }
+button.fahrzeug:hover { background: #f1f7e0; border-color: var(--gruen-dunkel) }
+.fahrzeug.gesucht { border: 2px solid var(--gruen-dunkel); background: #f1f7e0 }
+.auswege > li { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 12px 0; border-bottom: 1px solid var(--linie) }
+.auswege button { flex: 0 0 230px }
+.umschalter { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border: 0; margin: 0 0 16px; padding: 0 }
+.umschalter legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+.umschalter label { display: flex; gap: 14px; align-items: center; padding: 14px 18px; background: #fff; border: 2px solid var(--linie); border-radius: 8px; cursor: pointer }
+.umschalter strong { font-size: 19px; color: var(--schwarz) }
+.umschalter input { width: 22px; height: 22px; min-height: 0; margin: 0; flex: none; accent-color: var(--gruen-dunkel) }
+.umschalter label:has(:checked) { border-color: var(--gruen-dunkel); background: #eef6d8 }
+.umschalter label:has(:focus-visible) { outline: 3px solid #2a6fdb; outline-offset: 2px }
+.umschalter:disabled label { cursor: default }
+.umschalter:disabled label:not(:has(:checked)) { opacity: .5 }
+[hidden] { display: none !important }
+.leer { padding: 32px; text-align: center; color: var(--grau); background: #fff; border: 1px solid var(--linie); border-radius: 8px }
+.marke { font-size: 14px; padding: 2px 8px; border-radius: 4px; background: #e8eae4; white-space: nowrap }
+.marke.rot { background: #f9dede; color: var(--rot) }
+dialog { border: 0; border-radius: 10px; padding: 24px; width: min(760px, 94vw); box-shadow: 0 12px 48px rgba(0,0,0,.35) }
+dialog::backdrop { background: rgba(0,0,0,.45) }
+dialog .raster { margin-bottom: 16px }
+.breit { grid-column: 1 / -1 }
+.vorschlagsfeld { position: relative }
+.vorschlaege { position: absolute; z-index: 3; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 0; list-style: none; max-height: 300px; overflow: auto; background: #fff; border: 1px solid #8b8e86; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.2) }
+.vorschlaege li { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--linie) }
+.vorschlagszeile { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px }
+.vorschlaege li:last-child { border-bottom: 0 }
+.vorschlaege li:hover, .vorschlaege li[aria-selected=true] { background: #e3efc2 }
+#meldung { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--schwarz); color: #fff; padding: 12px 20px; border-radius: 8px; max-width: 90vw; z-index: 9 }
+@media (min-width: 1081px) { body:has(.leiste) #meldung { left: auto; right: 24px; transform: none } } /* neben Leiste und Eingabefeldern */
+#meldung button { margin: -4px -8px -4px 16px; font-weight: 600 }
+#meldung:empty { display: none }
+#meldung.fehler { background: var(--rot) }
+@media (max-width: 1080px) { .arbeit { grid-template-columns: minmax(0, 1fr) } .vorschau { position: static } }

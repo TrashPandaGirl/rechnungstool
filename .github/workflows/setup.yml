@@ -1,0 +1,42 @@
+# Baut das Setup und prüft es auf einem echten Windows. Veröffentlicht wird hier nichts, das macht werkzeug/veroeffentlichen.js.
+name: Setup bauen und prüfen
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Node.js laden
+        run: |
+          New-Item -ItemType Directory -Force ausgabe\node | Out-Null
+          Invoke-WebRequest https://nodejs.org/dist/v26.15.1/win-x64/node.exe -OutFile ausgabe\node\node.exe
+          $summe = (Get-FileHash ausgabe\node\node.exe -Algorithm SHA256).Hash
+          if ($summe -ne 'b1ace379282a421fdd144e7b4b6870bec23daba268f8919e3405b307d7c5500e') { throw "node.exe: falsche Prüfsumme $summe" }
+      - name: Tests
+        run: .\ausgabe\node\node.exe --test
+      - name: Setup bauen
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $version = (Get-Content programm.json -Raw | ConvertFrom-Json).version
+          & $iscc /Q "/DVersion=$version" windows\setup.iss
+          if ($LASTEXITCODE) { throw 'Setup konnte nicht gebaut werden' }
+      - name: Installieren, einrichten, Rechnung schreiben, aktualisieren, deinstallieren
+        run: .\ausgabe\node\node.exe windows\pruefe.js ausgabe\Rechnungstool-Setup.exe
+      - name: Protokoll
+        if: failure()
+        run: Get-Content "$env:LOCALAPPDATA\Rechnungstool-Daten\protokoll.txt" -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup
+          path: ausgabe/Rechnungstool-Setup.exe
+          if-no-files-found: error

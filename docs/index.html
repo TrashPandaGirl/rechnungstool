@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rechnungstool herunterladen</title>
+<meta name="description" content="Rechnungstool für Windows herunterladen und installieren.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="rechnungstool.ico">
+<style>
+:root { --gruen: #a2cd3a; --gruen-dunkel: #4d6b0c; --schwarz: #232323; --linie: #cfd1cc; --grau: #5c5f58; --flaeche: #f3f4f1 }
+* { box-sizing: border-box }
+html { scroll-behavior: smooth }
+body { margin: 0; font: 19px/1.5 "Segoe UI", Arial, sans-serif; color: var(--schwarz); background: var(--flaeche) }
+.kopf { background: var(--schwarz); color: #fff; border-bottom: 6px solid var(--gruen) }
+.kopf > div, main { max-width: 860px; margin: auto; padding: 0 24px }
+.kopf > div { padding-top: 56px; padding-bottom: 56px }
+h1 { font-size: clamp(32px, 6vw, 48px); line-height: 1.1; margin: 0 0 12px }
+h2 { font-size: 28px; line-height: 1.2; margin: 56px 0 8px }
+h3 { font-size: 21px; margin: 0 0 4px }
+p { margin: 0 0 12px; max-width: 60ch }
+.kopf p { margin: 0 0 28px }
+.knopf { display: inline-flex; align-items: center; min-height: 64px; padding: 14px 32px; border-radius: 6px; background: var(--gruen); color: var(--schwarz); font-size: 22px; font-weight: 600; text-decoration: none }
+.knopf:hover { background: #b3db52 }
+:focus-visible { outline: 3px solid #2a6fdb; outline-offset: 3px }
+.kopf :focus-visible { outline-color: #fff }
+.kopf .klein { margin: 16px 0 0; color: #d6d8d2; font-size: 17px }
+ol { list-style: none; margin: 24px 0 0; padding: 0; counter-reset: s }
+ol > li { counter-increment: s; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 12px 36px; align-items: center; padding: 28px 0; border-top: 1px solid var(--linie) }
+h3::before { content: counter(s) ". " }
+.bild { border-radius: 6px; font-size: 15px; line-height: 1.35; box-shadow: 0 2px 10px rgba(0,0,0,.16); background: #fff; padding: 14px 16px }
+.bild b { display: block }
+.bild .hier { display: inline-block; outline: 3px solid var(--gruen); outline-offset: 3px; border-radius: 2px }
+.datei { display: flex; gap: 12px; align-items: center }
+.datei img { width: 32px; height: 32px }
+.datei span { min-width: 0; overflow-wrap: anywhere }
+.datei .hier { margin-top: 8px }
+.windows { background: #0063b1; color: #fff }
+.windows b { font-size: 18px; font-weight: 400; margin-bottom: 6px }
+.windows .hier { text-decoration: underline; margin: 10px 0 }
+.bild b + .hier { margin-top: 10px }
+.taste { border: 2px solid #fff; padding: 4px 14px; float: right }
+.windows::after { content: ""; display: block; clear: both }
+.symbol { text-align: center }
+.symbol img { width: 64px; height: 64px; display: block; margin: 0 auto 4px }
+details { border-top: 1px solid var(--linie); padding: 14px 0 }
+details:last-of-type { border-bottom: 1px solid var(--linie) }
+summary { cursor: pointer; font-weight: 600; min-height: 32px }
+details p { margin: 8px 0 4px }
+main { padding-bottom: 72px }
+@media (max-width: 760px) { ol > li { grid-template-columns: minmax(0, 1fr) } .bild { max-width: 330px } .kopf > div { padding-top: 36px; padding-bottom: 36px } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+</style>
+</head>
+<body>
+<header class="kopf"><div>
+  <h1>Rechnungstool</h1>
+  <p>Herunterladen, öffnen, fertig. Entpacken musst du nichts.</p>
+  <a class="knopf" href="#" id="download">Herunterladen</a>
+  <p class="klein">Für Windows 11. Bitte direkt am PC öffnen, auf dem du Rechnungen schreibst.</p>
+</div></header>
+<main>
+  <h2 id="schritte" tabindex="-1">So geht es weiter</h2>
+  <ol>
+    <li><div><h3>Die Datei öffnen</h3><p>Rechts oben im Browser erscheint „Rechnungstool-Setup“. Klick auf „Datei öffnen“.</p><p>Warnt der Browser, klick neben der Datei auf die drei Punkte und dann auf „Beibehalten“.</p></div>
+      <div class="bild datei" aria-hidden="true"><img src="rechnungstool.ico" alt="" width="32" height="32"><span>Rechnungstool-Setup.exe<br><span class="hier">Datei öffnen</span></span></div></li>
+    <li><div><h3>Die blaue Warnung bestätigen</h3><p>Windows kennt das Programm noch nicht und fragt nach. Klick auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.</p><p>Kommt keine Warnung, umso besser.</p></div>
+      <div class="bild windows" aria-hidden="true"><b>Der Computer wurde durch Windows geschützt</b><span class="hier">Weitere Informationen</span><br><span class="taste hier">Trotzdem ausführen</span></div></li>
+    <li><div><h3>Auf „Installieren“ klicken</h3><p>Danach öffnet sich das Rechnungstool. Ab jetzt findest du es immer über das Symbol am Desktop.</p></div>
+      <div class="bild symbol" aria-hidden="true"><img src="rechnungstool.ico" alt="" width="64" height="64">Rechnungstool</div></li>
+    <li><div><h3>Nur beim ersten Mal: eure Daten auswählen</h3><p>Das Tool fragt einmal nach der Datei mit Firmendaten und Kunden. Sie liegt auf dem USB-Stick, den du bekommen hast.</p></div>
+      <div class="bild" aria-hidden="true"><b>Einmalig einrichten</b><span class="hier">Datei auswählen</span></div></li>
+  </ol>
+
+  <h2>Gut zu wissen</h2>
+  <details><summary>Muss ich für eine neue Version wieder hierher?</summary><p>Nein. Das Tool sagt dir oben Bescheid, und du klickst dort auf „Jetzt aktualisieren“.</p></details>
+  <details><summary>Das Tool geht nicht mehr. Was tun?</summary><p>Starte zuerst den PC neu. Hilft das nicht, lade das Tool hier noch einmal herunter und installiere es einfach darüber. Kunden, Rechnungen und Einstellungen bleiben erhalten.</p></details>
+  <details><summary>Sind unsere Kundendaten im Internet?</summary><p>Nein. Kunden und Rechnungen liegen nur auf deinem PC. Hier gibt es nur das leere Programm.</p></details>
+</main>
+<script>
+// nach dem Klick gleich zu den nächsten Schritten
+document.getElementById('download').addEventListener('click', function () {
+  this.textContent = 'Noch einmal herunterladen';
+  setTimeout(function () { document.getElementById('schritte').scrollIntoView(); }, 600);
+});
+</script>
+</body>
+</html>
