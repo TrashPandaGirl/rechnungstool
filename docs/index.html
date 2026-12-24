@@ -97,7 +97,7 @@ section li { margin-bottom: 8px }
 
   <h2 id="anleitung" class="gross">Anleitung</h2>
   <p>Such dir aus, was du gerade brauchst. Die Kunden auf den Bildern sind erfunden. Rot umrandet ist immer die Stelle, um die es geht.</p>
-  <nav aria-label="Inhalt der Anleitung"><ul><li><a href="#ueben">Zuerst in Ruhe üben</a></li><li><a href="#einstellungen">Einmal die Einstellungen ansehen</a></li><li><a href="#rechnung">Eine Rechnung schreiben</a></li><li><a href="#drucken">Drucken und verschicken</a></li><li><a href="#kunde">Neuer Kunde oder neues Auto</a></li><li><a href="#fehler">Ein Fehler in einer fertigen Rechnung</a></li><li><a href="#echt">Wenn du genug geübt hast: richtig starten</a></li><li><a href="#neu">Eine neue Version</a></li><li><a href="#sichern">Damit nichts verloren geht</a></li></ul></nav>
+  <nav aria-label="Inhalt der Anleitung"><ul><li><a href="#ueben">Zuerst in Ruhe üben</a></li><li><a href="#einstellungen">Einmal die Einstellungen ansehen</a></li><li><a href="#rechnung">Eine Rechnung schreiben</a></li><li><a href="#drucken">Drucken und verschicken</a></li><li><a href="#email">Rechnung per E-Mail senden</a></li><li><a href="#kunde">Neuer Kunde oder neues Auto</a></li><li><a href="#fehler">Ein Fehler in einer fertigen Rechnung</a></li><li><a href="#echt">Wenn du genug geübt hast: richtig starten</a></li><li><a href="#neu">Eine neue Version</a></li><li><a href="#sichern">Damit nichts verloren geht</a></li></ul></nav>
   <section id="ueben"><h3>Zuerst in Ruhe üben</h3>
 <p>Am Anfang ist der <strong>Testmodus</strong> eingeschaltet. Du erkennst ihn am gelben Balken. Solange er da ist, kannst du nichts falsch machen: Keine Nummer zählt, und auf jeder Rechnung steht groß TEST.</p>
 <figure><img src="bilder/testmodus.webp" width="1200" height="116" alt="Oben im Tool: gelber Balken mit der Aufschrift Testmodus" loading="lazy"></figure>
@@ -143,14 +143,30 @@ section li { margin-bottom: 8px }
 <p>Nach dem Fertigstellen öffnet sich das Druckfenster von selbst. Stell dort ein:</p>
 <ul><li><strong>Farbe</strong> (nicht Schwarzweiß)</li><li><strong>einseitig</strong></li><li><strong>Skalierung 100 %</strong>, manchmal heißt das „Tatsächliche Größe“</li></ul>
 <p>Es kommen zwei Ausdrucke: der farbige ist für den Kunden, der schwarzweiße für deinen Ordner. Die Kundenrechnung passt gefaltet in ein Fensterkuvert.</p>
-<figure><img src="bilder/fertig.webp" width="656" height="629" alt="Eine fertige Rechnung mit den Knöpfen „Drucken“ und „PDF mit Briefkopf“" loading="lazy"></figure>
-<p>Willst du später noch einmal drucken, öffne die Rechnung in der Liste und klick auf „Drucken“. Für eine E-Mail nimmst du die gespeicherte PDF-Datei. Wo sie liegt, steht gleich darunter.</p>
+<figure><img src="bilder/fertig.webp" width="656" height="677" alt="Eine fertige Rechnung mit den Knöpfen „Drucken“ und „PDF mit Briefkopf“" loading="lazy"></figure>
+<p>Willst du später noch einmal drucken, öffne die Rechnung in der Liste und klick auf „Drucken“. Wo die PDF-Datei liegt, steht gleich darunter. Per E-Mail geht es auch: <a href="#email">Rechnung per E-Mail senden</a>.</p>
 <figure><img src="bilder/blatt.webp" width="492" height="696" alt="Beispiel einer gedruckten Rechnung aus dem Testmodus" loading="lazy"><figcaption>So sieht eine Rechnung aus dem Testmodus aus. Später fehlt das Wort TEST.</figcaption></figure>
+<p class="hoch"><a href="#anleitung">Zurück zur Übersicht</a></p></section>
+  <section id="email"><h3>Rechnung per E-Mail senden</h3>
+<h4>1. E-Mail-Adresse eintragen</h4>
+<p>Am Anfang ist das Feld bei allen Kunden leer. Trag die Adresse ein, sobald du sie bekommst: Klick oben auf „Kunden“, such den Kunden und klick auf „Bearbeiten“. In einer fertigen Rechnung geht es auch direkt über „E-Mail-Adresse eintragen“.</p>
+<p>Neben der E-Mail-Adresse <span class="nr">1</span> wählst du die Anrede <span class="nr">2</span>. Darunter siehst du gleich, wie sie in der E-Mail steht. Bei Firmen lass „Allgemein“ stehen, dann heißt es „Sehr geehrte Damen und Herren“.</p>
+<figure><img src="bilder/kunde-email.webp" width="760" height="705" alt="Kunde bearbeiten: Felder „E-Mail-Adresse“ und „Anrede in E-Mails“" loading="lazy"></figure>
+<h4>2. Gleich beim Fertigstellen senden</h4>
+<p>Hat der Kunde eine E-Mail-Adresse, kannst du beim Fertigstellen „Fertigstellen und E-Mail“ wählen. Dann öffnet sich statt des Druckfensters eine E-Mail in Outlook.</p>
+<figure><img src="bilder/fertigstellen.webp" width="760" height="227" alt="Frage beim Fertigstellen mit den Knöpfen „Fertigstellen und drucken“ und „Fertigstellen und E-Mail“" loading="lazy"></figure>
+<p>Empfänger, Betreff, Text und das PDF sind schon drin. Schau kurz darüber und klick in Outlook auf „Senden“. Vorher wird nichts verschickt.</p>
+<p>Später geht es genauso: Rechnung in der Liste öffnen und auf „Per E-Mail senden“ <span class="nr">1</span> klicken. Mit „Ändern“ <span class="nr">2</span> besserst du die Adresse aus.</p>
+<figure><img src="bilder/mail.webp" width="656" height="408" alt="Fertige Rechnung: Knopf „Per E-Mail senden“ und darunter die Adresse mit „Ändern“" loading="lazy"></figure>
+<h4>3. Den Text ändern</h4>
+<p>Unter „Einstellungen“ steht bei „E-Mail an Kunden“ der Text für alle E-Mails. Schreib ihn um, wie du magst. Platzhalter wie {Anrede} oder {Nummer} füllt das Tool bei jeder Rechnung selbst aus. Mit den grünen Knöpfen fügst du sie ein. Ganz unten siehst du ein Beispiel.</p>
+<figure><img src="bilder/mailvorlage.webp" width="788" height="1067" alt="Einstellungen: Betreff und Text der E-Mail, Knöpfe zum Einfügen und ein Beispiel" loading="lazy"></figure>
+<p class="tipp"><strong>Noch im Testmodus?</strong> Probier es mit deiner eigenen Adresse aus. Adressen, die du beim Üben einträgst, werden beim Start des Echtbetriebs gelöscht. Trag die echten erst danach ein.</p>
 <p class="hoch"><a href="#anleitung">Zurück zur Übersicht</a></p></section>
   <section id="kunde"><h3>Neuer Kunde oder neues Auto</h3>
 <p><strong>Der Kunde war noch nie da:</strong> Klick bei der Kundensuche auf „Neuer Kunde“, füll die Felder aus und klick auf „Speichern“.</p>
 <p><strong>Der Kunde hat ein neues Auto:</strong> Such ihn und klick neben seinen Autos auf „Neues Fahrzeug anlegen“. Name und Anschrift sind schon ausgefüllt, die Kundennummer bleibt gleich.</p>
-<figure><img src="bilder/neuer-kunde.webp" width="760" height="667" alt="Fenster „Neuer Kunde“: Beim Tippen des Namens erscheinen Kunden, die es schon gibt" loading="lazy"></figure>
+<figure><img src="bilder/neuer-kunde.webp" width="760" height="712" alt="Fenster „Neuer Kunde“: Beim Tippen des Namens erscheinen Kunden, die es schon gibt" loading="lazy"></figure>
 <p>Beim Tippen des Namens zeigt dir das Tool Kunden, die es schon gibt. Ist der richtige dabei, klick ihn an. So wird niemand doppelt angelegt.</p>
 <p>Hat sich eine Adresse geändert, klick oben auf „Kunden“, such den Kunden und klick auf „Bearbeiten“.</p>
 <p class="hoch"><a href="#anleitung">Zurück zur Übersicht</a></p></section>
@@ -185,6 +201,7 @@ section li { margin-bottom: 8px }
   <h2 id="fragen">Wenn etwas nicht klappt</h2>
   <details><summary>Ich finde das Tool nicht mehr.</summary><p>Klick unten auf das Windows-Zeichen und tipp „Rechnungstool“. Dort kannst du es öffnen.</p></details>
   <details><summary>Es kommt nichts aus dem Drucker.</summary><p>Schau, ob der Drucker eingeschaltet ist und Papier hat. Öffne dann die Rechnung in der Liste und klick noch einmal auf „Drucken“. Die Rechnung wird dadurch nicht doppelt angelegt.</p></details>
+  <details><summary>Ich sehe die E-Mail nicht, oder das PDF fehlt.</summary><p>Klick unten in der Taskleiste auf Outlook, das Fenster liegt oft dahinter. Fehlt das PDF, zieh es aus dem Ordner „Firma“ in die E-Mail. Wo es genau liegt, steht in der fertigen Rechnung bei „Gespeichert als“.</p></details>
   <details><summary>Die Schrift sitzt im Kuvertfenster schief.</summary><p>Im Druckfenster muss die Skalierung auf 100 % stehen. Bei vorgedrucktem Briefpapier kannst du den Druck unter „Einstellungen“, „Drucken“ verschieben.</p></details>
   <details><summary>Muss ich für eine neue Version wieder hierher?</summary><p>Nein. Das Tool sagt dir oben Bescheid, und du klickst dort auf „Jetzt aktualisieren“.</p></details>
   <details><summary>Das Tool geht nicht mehr. Was tun?</summary><p>Starte zuerst den PC neu. Hilft das nicht, lade es hier noch einmal herunter und installiere es einfach darüber. Kunden, Rechnungen und Einstellungen bleiben erhalten.</p></details>

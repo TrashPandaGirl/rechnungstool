@@ -596,10 +596,10 @@ async function seiteEinstellungen() {
       <p class="nebentext">Das zweite Blatt für die Ablage ist immer schwarzweiß mit Briefkopf, auf weißem Papier.</p>
       <div id="ausrichten"><p class="nebentext">Sitzt der Druck auf dem Briefpapier verschoben, hier in Millimetern korrigieren. Minus schiebt nach links bzw. oben.</p>
       <div class="raster"><label>Nach rechts (mm)<input name="versatzX" value="${esc(e.versatzX)}"></label><label>Nach unten (mm)<input name="versatzY" value="${esc(e.versatzY)}"></label></div></div></div>
-    <div class="block" id="mailvorlage"><h2>E-Mail an Kunden</h2><p class="nebentext">Dieser Text steht in jeder neuen E-Mail. Die grünen Wörter ersetzt das Tool durch die Angaben der Rechnung. Eine Signatur aus Outlook kommt darunter dazu.</p>
+    <div class="block" id="mailvorlage"><h2>E-Mail an Kunden</h2><p class="nebentext">Dieser Text steht in jeder neuen E-Mail. Platzhalter wie {Nummer} ersetzt das Tool durch die Angaben der Rechnung. Eine Signatur aus Outlook kommt darunter dazu.</p>
       <label>Betreff<input name="mailBetreff" value="${esc(e.mailBetreff)}"></label>
       <label style="margin-top:14px">Text<textarea name="mailText" rows="10">${esc(e.mailText)}</textarea></label>
-      <div class="zeile platzhalter" role="group" aria-label="Angabe einfügen"><span class="nebentext">An der Schreibmarke einfügen:</span>${Object.keys(e.mailBeispiel).map((n) => `<button type="button" data-platz="{${n}}">${n}</button>`).join('')}</div>
+      <div class="zeile platzhalter" role="group" aria-label="Angabe einfügen"><span class="nebentext">Einfügen, wo der Cursor steht:</span>${Object.keys(e.mailBeispiel).map((n) => `<button type="button" data-platz="{${n}}">${n}</button>`).join('')}</div>
       <h3>So sieht es zum Beispiel aus</h3><div class="mailbeispiel" aria-live="polite"></div>
       <p class="nebentext">Ob „Herr“, „Frau“ oder „Familie“, stellst du beim Kunden ein. Ohne Angabe steht dort „Sehr geehrte Damen und Herren“.</p>
       <button type="button" class="leise" id="mailstandard" style="padding-left:0">Ursprünglichen Text wiederherstellen</button></div></form>
@@ -624,10 +624,10 @@ async function seiteEinstellungen() {
   // jedes Feld für sich: ein Fehler bleibt samt Eingabe beim Feld stehen
   let letzte = Promise.resolve();
   const speichere = async (feld) => {
-    const label = feld.closest('label');
+    const label = feld.closest('label'), wert = feld.value;
     try {
-      Object.assign(e, await api('PUT', 'einstellungen', { [feld.name]: feld.value }));
-      feld.value = e[feld.name]; feld.removeAttribute('aria-invalid'); $('.feldfehler', label)?.remove();
+      Object.assign(e, await api('PUT', 'einstellungen', { [feld.name]: wert }));
+      if (feld.value === wert && wert !== e[feld.name]) feld.value = e[feld.name]; // inzwischen Getipptes und die Schreibmarke bleiben feld.removeAttribute('aria-invalid'); $('.feldfehler', label)?.remove();
       melde('Einstellung gespeichert.');
     } catch (f) {
       feld.setAttribute('aria-invalid', 'true'); $('.feldfehler', label)?.remove(); melde('');
@@ -645,13 +645,13 @@ async function seiteEinstellungen() {
     const fuelle = (t) => esc(t).replace(/\{(\w+)\}/g, (alles, n) => { const f = Object.keys(e.mailBeispiel).find((x) => x.toLowerCase() === n?.toLowerCase()); return f ? `<mark>${esc(e.mailBeispiel[f])}</mark>` : alles; });
     $('.mailbeispiel').innerHTML = `<strong>${fuelle(betreff.value)}</strong><div>${fuelle(text.value)}</div>`;
   };
-  let ziel = text, eingefuegt = false; // Einfügen per Knopf löst beim Verlassen kein eigenes change aus
-  for (const f of [betreff, text]) { f.addEventListener('focus', () => { ziel = f; }); f.addEventListener('blur', () => { if (eingefuegt) { eingefuegt = false; f.onchange(); } }); f.addEventListener('input', zeigeBeispiel); f.addEventListener('change', () => letzte.then(zeigeBeispiel)); }
+  let ziel = text;
+  for (const f of [betreff, text]) { f.addEventListener('focus', () => { ziel = f; }); f.addEventListener('input', zeigeBeispiel); f.addEventListener('change', () => letzte.then(zeigeBeispiel)); }
   zeigeBeispiel();
   $('.platzhalter').onmousedown = (ev) => ev.preventDefault(); // das Feld behält die Schreibmarke
   $('.platzhalter').onclick = (ev) => {
     const b = ev.target.closest('[data-platz]'); if (!b) return;
-    ziel.focus(); ziel.setRangeText(b.dataset.platz, ziel.selectionStart, ziel.selectionEnd, 'end'); zeigeBeispiel(); eingefuegt = true;
+    ziel.focus(); ziel.setRangeText(b.dataset.platz, ziel.selectionStart, ziel.selectionEnd, 'end'); zeigeBeispiel(); ziel.onchange();
   };
   $('#mailstandard').onclick = sicher(async () => {
     if (!await frage('Ursprünglichen Text wiederherstellen?', 'Dein eigener Betreff und Text gehen dabei verloren.', 'Wiederherstellen')) return;

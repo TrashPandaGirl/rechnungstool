@@ -43,6 +43,11 @@ Hauptordner, Jahresordner (automatisch oder fest gewählt) und die Namen der zwe
 Ein fest gewähltes Jahr bleibt, bis ihr es wieder auf "Automatisch" stellt.
 Liegt "Firma" woanders: "Durchsuchen" und den Ordner Firma auswählen.
 
+RECHNUNG PER E-MAIL
+E-Mail-Adresse und Anrede stehen beim Kunden ("Kunden", "Bearbeiten"). Ist eine Adresse da, öffnet
+"Per E-Mail senden" in Outlook eine fertige E-Mail mit PDF. Verschickt wird erst dort mit "Senden".
+Den Text ändert ihr unter "Einstellungen", "E-Mail an Kunden".
+
 RECHNUNGEN IM ORDNER
 Alle Rechnungen des Tools, die im eingestellten Rechnungsordner liegen, erscheinen in der Liste und
 lassen sich dort öffnen und korrigieren, auch nach einer Neuinstallation. PDFs bitte nicht mit einem
