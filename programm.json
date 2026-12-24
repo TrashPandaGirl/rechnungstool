@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "neu": "Das ist die erste Version.",
+  "version": "1.1.0",
+  "neu": "Neu: Rechnungen lassen sich per E-Mail senden. E-Mail-Adresse und Anrede stehen beim Kunden, den Text ändert ihr unter „Einstellungen“.",
   "quelle": "https://github.com/TrashPandaGirl/rechnungstool/releases/latest/download/",
   "schluessel": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAd0g9v9UxIxZaLQEZ5K+VFZXE/ivnRqD1NxCnVYyk6cU=\n-----END PUBLIC KEY-----\n"
 }
