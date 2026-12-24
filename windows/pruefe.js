@@ -55,21 +55,23 @@ const installiere = () => execFileSync(setup, ['/VERYSILENT', '/SUPPRESSMSGBOXES
   assert.equal(pdf.headers.get('content-type'), 'application/pdf'); assert.ok((await pdf.arrayBuffer()).byteLength > 5000);
   if (!setup) return;
 
-  schritt('Zweites Mal installieren, wie beim Aktualisieren');
-  installiere(); await warteAuf('Tool startet nach dem Aktualisieren', laeuft);
-  assert.equal((await api('GET', 'einstellungen')).firma, 'Muster KFZ');
-  assert.equal((await api('GET', `rechnungen/${r.id}`)).nr, fertig.nr);
-
+  const fensterOffen = () => ps("(Get-Process msedge,chrome -ErrorAction SilentlyContinue).MainWindowTitle -join '|'").includes('Muster KFZ');
   schritt('Symbol am Desktop öffnet ein sichtbares Fenster');
   const symbol = ps("Join-Path ([Environment]::GetFolderPath('Desktop')) 'Rechnungstool.lnk'");
   assert.ok(fs.existsSync(symbol));
   ps(`Start-Process '${symbol}'`);
-  try { await warteAuf('Fenster des Tools', () => ps("(Get-Process msedge,chrome -ErrorAction SilentlyContinue).MainWindowTitle -join '|'").includes('Muster KFZ'), 30); }
+  try { await warteAuf('Fenster des Tools', fensterOffen, 30); }
   catch (e) {
     console.log(ps("Get-Process | Where-Object MainWindowTitle | Format-Table Name,MainWindowTitle -AutoSize | Out-String -Width 200"));
     console.log(ps("Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'msedge|node|cmd|wscript' -and $_.CommandLine -notmatch '--type=' } | ForEach-Object CommandLine | Out-String -Width 400"));
     throw e;
   } finally { bild('tool'); }
+
+  schritt('Zweites Mal installieren, wie beim Aktualisieren');
+  installiere(); await warteAuf('Tool startet nach dem Aktualisieren', laeuft);
+  assert.equal((await api('GET', 'einstellungen')).firma, 'Muster KFZ');
+  assert.equal((await api('GET', `rechnungen/${r.id}`)).nr, fertig.nr);
+  assert.ok(fensterOffen(), 'Das Fenster muss beim Aktualisieren offen bleiben');
 
   schritt('Deinstallieren, die Daten bleiben');
   execFileSync(path.join(programm, 'unins000.exe'), ['/VERYSILENT', '/SUPPRESSMSGBOXES'], { stdio: 'ignore' });

@@ -3,7 +3,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFile, execFileSync } = require('node:child_process');
+const { execFile, execFileSync, spawn } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 const R = require('./rechnung.js');
 const P = require('./pdfdaten.js');
@@ -656,7 +656,8 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
 function oeffne(url) {
   if (process.env.KEIN_BROWSER) return;
   const browser = process.platform === 'win32' && findeBrowser();
-  if (browser) execFile(browser, [`--app=${url}`]); // eigenes Fenster ohne Adresszeile
+  // eigenes Fenster ohne Adresszeile; losgelöst, sonst schließt Windows es, sobald sich dieses Programm beendet (z. B. beim Aktualisieren)
+  if (browser) spawn(browser, [`--app=${url}`], { detached: true, stdio: 'ignore' }).on('error', (e) => console.error(e.message)).unref();
   else if (process.platform === 'win32') execFile('cmd', ['/c', 'start', '', url]);
   else if (process.platform === 'darwin') execFile('open', [url]);
 }
