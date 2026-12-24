@@ -3,7 +3,7 @@
 // Achtung: installiert und deinstalliert wirklich, daher nur auf einem Wegwerf-PC (GitHub) verwenden.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawn } = require('node:child_process');
 const D = require('../datendatei.js');
 
 const setup = process.argv[2] && path.resolve(process.argv[2]);
@@ -22,10 +22,24 @@ async function warteAuf(was, pruefung, sekunden = 60) {
   throw new Error(`Nicht eingetreten: ${was}`);
 }
 const laeuft = () => fetch(`${basis}/api/version`).then((a) => a.ok, () => false);
+const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const ps = (befehl) => execFileSync('powershell.exe', ['-NoProfile', '-Command', befehl], { encoding: 'utf8' }).trim();
+// Bildschirmfoto nach ausgabe\bilder, zum Nachsehen bei Fehlern
+function bild(name) {
+  const ordner = path.join(__dirname, '..', 'ausgabe', 'bilder'); fs.mkdirSync(ordner, { recursive: true });
+  try {
+    ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save('${path.join(ordner, `${name}.png`)}')`);
+  } catch (e) { console.log(`Kein Bild „${name}“: ${e.message.split('\n')[0]}`); }
+}
 const installiere = () => execFileSync(setup, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'], { stdio: 'ignore' });
 
 (async () => {
-  if (setup) { schritt('Installieren'); installiere(); await warteAuf('Tool startet nach der Installation', laeuft); }
+  if (setup) {
+    schritt('Installationsfenster');
+    const fenster = spawn(setup, [], { stdio: 'ignore' }); await pause(5000); bild('setup');
+    execFileSync('taskkill', ['/PID', String(fenster.pid), '/T', '/F'], { stdio: 'ignore' });
+    schritt('Installieren'); installiere(); await warteAuf('Tool startet nach der Installation', laeuft);
+  }
 
   schritt('Einrichten');
   assert.equal((await api('GET', 'einstellungen')).firma, '');
@@ -47,11 +61,15 @@ const installiere = () => execFileSync(setup, ['/VERYSILENT', '/SUPPRESSMSGBOXES
   assert.equal((await api('GET', `rechnungen/${r.id}`)).nr, fertig.nr);
 
   schritt('Symbol am Desktop öffnet ein sichtbares Fenster');
-  const ps = (befehl) => execFileSync('powershell.exe', ['-NoProfile', '-Command', befehl], { encoding: 'utf8' }).trim();
   const symbol = ps("Join-Path ([Environment]::GetFolderPath('Desktop')) 'Rechnungstool.lnk'");
   assert.ok(fs.existsSync(symbol));
   ps(`Start-Process '${symbol}'`);
-  await warteAuf('Fenster des Tools', () => ps("(Get-Process msedge,chrome -ErrorAction SilentlyContinue).MainWindowTitle -join '|'").includes('Muster KFZ'));
+  try { await warteAuf('Fenster des Tools', () => ps("(Get-Process msedge,chrome -ErrorAction SilentlyContinue).MainWindowTitle -join '|'").includes('Muster KFZ'), 30); }
+  catch (e) {
+    console.log(ps("Get-Process | Where-Object MainWindowTitle | Format-Table Name,MainWindowTitle -AutoSize | Out-String -Width 200"));
+    console.log(ps("Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'msedge|node|cmd|wscript' -and $_.CommandLine -notmatch '--type=' } | ForEach-Object CommandLine | Out-String -Width 400"));
+    throw e;
+  } finally { bild('tool'); }
 
   schritt('Deinstallieren, die Daten bleiben');
   execFileSync(path.join(programm, 'unins000.exe'), ['/VERYSILENT', '/SUPPRESSMSGBOXES'], { stdio: 'ignore' });

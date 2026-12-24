@@ -36,6 +36,12 @@ jobs:
         if: failure()
         run: Get-Content "$env:LOCALAPPDATA\Rechnungstool-Daten\protokoll.txt" -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bilder
+          path: ausgabe/bilder
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
         with:
           name: setup
           path: ausgabe/Rechnungstool-Setup.exe
