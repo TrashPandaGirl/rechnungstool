@@ -13,9 +13,9 @@ const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const firma = { name: 'KFZ Muster', anschrift: '5280 Braunau, Musterweg 1', telefon: '07722 / 000 00', mobil: '0660 / 000 00 00', email: 'office@kfz-muster.example',
   uid: 'ATU00000000', iban: 'AT00 0000 0000 0000 0000', bic: 'MUSTERXX', steuernummer: '00 000/0000', gerichtsstand: 'Braunau' };
 const kunden = [
-  { nr: '10001', name: 'Mustermann Max', adresse: 'Blumenweg 4', ort: '5280 Braunau', type: 'VW Golf', kennzeichen: 'BR-000 MM', erstzulassung: '2018' },
+  { nr: '10001', name: 'Mustermann Max', email: 'max@beispiel.at', anrede: 'Herr', adresse: 'Blumenweg 4', ort: '5280 Braunau', type: 'VW Golf', kennzeichen: 'BR-000 MM', erstzulassung: '2018' },
   { nr: '10001', name: 'Mustermann Max', adresse: 'Blumenweg 4', ort: '5280 Braunau', type: 'Audi A4', kennzeichen: 'BR-000 AA', erstzulassung: '2021' },
-  { nr: '10002', name: 'Musterfrau Maria', adresse: 'Sonnengasse 12', ort: '5280 Braunau', type: 'Skoda Fabia', kennzeichen: 'BR-000 SF' },
+  { nr: '10002', name: 'Musterfrau Maria', email: 'maria@beispiel.at', anrede: 'Frau', adresse: 'Sonnengasse 12', ort: '5280 Braunau', type: 'Skoda Fabia', kennzeichen: 'BR-000 SF' },
   { nr: '10003', name: 'Beispiel Bau GmbH', adresse: 'Industriestraße 9', ort: '5280 Braunau', type: 'Ford Transit', kennzeichen: 'BR-000 BB', uid: 'ATU00000001' },
 ];
 
@@ -87,6 +87,8 @@ const kunden = [
     await tippe('#suche', ''); await js("document.querySelector('#neuerKunde').click();"); await groesse(1000, 760);
     await tippe('dialog [name=name]', 'muster'); await mache('neuer-kunde', ['dialog'], ['dialog [name=name]'], 0);
 
+    await groesse(1000, 860); await js("dialog.close(); kundenDialog(await api('GET', 'kunden/1'), 'email'); await new Promise((ok) => setTimeout(ok, 500));"); await mache('kunde-email', ['dialog'], ['dialog [name=email]', 'dialog [name=anrede]'], 0);
+
     // --- eine Rechnung von Anfang bis Ende
     const r = await api('POST', 'rechnungen', { kundeId: (await suche('Mustermann')).find((k) => k.type === 'VW Golf').id });
     await groesse(1500, 1500); await gehe(`#/rechnung/${r.id}`);
@@ -96,17 +98,21 @@ const kunden = [
     await tippe('[name=arbeitMenge]', '1,5'); await tippe('[name=arbeitPreis]', '95'); await tippe('[name=arbeitMenge]', '1,5');
     await js('document.activeElement.blur();'); await mache('summen', [['label', 'Arbeitszeit'], '.summen', '.leiste'], ['[name=arbeitMenge]', '[name=arbeitPreis]', '.leiste .haupt']);
     await groesse(1500, 900); await pause(700); await mache('vorschau', ['#titel', '.leiste', '.vorschau'], ['.vorschau .blatt']);
+    await js("document.querySelector('#formular').requestSubmit(); await new Promise((ok) => setTimeout(ok, 800));"); await mache('fertigstellen', ['dialog'], ['dialog [value=zweiter]'], 0);
+    await js("document.querySelector('dialog [value=nein]').click();");
     await api('POST', `rechnungen/${r.id}/fertig`);
     await groesse(1500, 1500); await gehe(`#/rechnung/${r.id}`, 1500); await mache('fertig', ['main h1', ['.block', 'Ausgeben']], ['#druck']);
+    await mache('mail', [['.block', 'Ausgeben']], ['#mail', '#mailadresse']);
     await mache('korrigieren', [['.block', 'Stimmt etwas nicht?']], ['#korrektur', '#umstellen', '#storno']);
     await cdp('Page.navigate', { url: `${basis}/rechnung/${erste.id}/html?briefkopf=1&fenster=0` }); await groesse(794, 1123, 1); await pause(700);
     fs.writeFileSync(path.join(tmp, 'blatt.png'), await foto()); execFileSync('cwebp', ['-quiet', '-q', '88', path.join(tmp, 'blatt.png'), '-o', path.join(ziel, 'blatt.webp')]);
 
     // --- Einstellungen
-    await groesse(900, 2700); await gehe('#/einstellungen');
+    await groesse(900, 3700); await gehe('#/einstellungen');
     await mache('ordner', ['#ordnerbaum'], ['#durchsuchen']);
     await tippe('[name=stundensatz]', '95'); await mache('stundensatz', [['.block', 'Üblicher Stundensatz']], ['[name=stundensatz]']);
     await mache('papier', [['.block', 'Papier für die Kundenrechnung']], ['[name=papier]']);
+    await mache('mailvorlage', ['#mailvorlage'], []);
     await mache('programm', [['.block', 'Nach neuer Version suchen']], ['#nachsehen']);
     await groesse(1000, 700); await js("document.querySelector('#echt').click();"); await mache('echtbetrieb', ['dialog'], ['dialog [name=nr]'], 0);
     await groesse(1200, 620); await gehe('#/rechnungen'); await js("zeigeUpdate({ version: '1.0.0', neu: '', verfuegbar: '1.0.1' });");

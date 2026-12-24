@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS kunden (
   id INTEGER PRIMARY KEY, nr TEXT NOT NULL, name TEXT NOT NULL,
   zusatz TEXT NOT NULL DEFAULT '', adresse TEXT NOT NULL DEFAULT '', ort TEXT NOT NULL DEFAULT '', land TEXT NOT NULL DEFAULT '',
   type TEXT NOT NULL DEFAULT '', kennzeichen TEXT NOT NULL DEFAULT '', erstzulassung TEXT NOT NULL DEFAULT '',
-  fahrgestellnr TEXT NOT NULL DEFAULT '', motornr TEXT NOT NULL DEFAULT '', uid TEXT NOT NULL DEFAULT '', notiz TEXT NOT NULL DEFAULT '');
+  fahrgestellnr TEXT NOT NULL DEFAULT '', motornr TEXT NOT NULL DEFAULT '', uid TEXT NOT NULL DEFAULT '', notiz TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL DEFAULT '', anrede TEXT NOT NULL DEFAULT ''); -- anrede: Herr, Frau, Familie oder leer
 -- bar = 1: Nummernkreis der Barrechnungen (27001/bar)
 -- korrigiert_id: Entwurf, der beim Fertigstellen diese Rechnung ersetzt
 -- nr IS NULL = Entwurf; daten enthält auch die Kundendaten zum Zeitpunkt der Rechnung

@@ -9,10 +9,12 @@ const R = require('./rechnung.js');
 const P = require('./pdfdaten.js');
 const O = require('./ordner.js');
 const D = require('./datendatei.js');
+const M = require('./mail.js');
 const { erstelleUpdate } = require('./update.js');
 
-const KUNDENFELDER = ['name', 'zusatz', 'adresse', 'ort', 'land', 'type', 'kennzeichen', 'erstzulassung', 'fahrgestellnr', 'motornr', 'uid', 'notiz'];
-const PERSONENFELDER = ['name', 'zusatz', 'adresse', 'ort', 'land', 'uid', 'notiz']; // alles, was nicht zum Fahrzeug gehört
+const KUNDENFELDER = ['name', 'zusatz', 'adresse', 'ort', 'land', 'type', 'kennzeichen', 'erstzulassung', 'fahrgestellnr', 'motornr', 'uid', 'notiz', 'email', 'anrede'];
+const NUR_IM_STAMM = ['notiz', 'email', 'anrede']; // kommen nicht in die Rechnung und damit auch nicht ins PDF
+const PERSONENFELDER = ['name', 'zusatz', 'adresse', 'ort', 'land', 'uid', 'notiz', 'email', 'anrede']; // alles, was nicht zum Fahrzeug gehört
 const SCHEMA = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
 const DATEIEN = {
   '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
@@ -62,7 +64,7 @@ function waehleOrdner(start) {
 // Testmodus: arbeitet in daten/test mit einer Kopie des Kundenstamms, die echte Datenbank bleibt unberührt.
 const TESTNUMMER = 27001;
 
-function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner, standardAblage = path.join(hauptOrdner, 'rechnungen'), update = erstelleUpdate(), beende = () => process.exit() } = {}) {
+function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner, oeffneMail = M.oeffne, standardAblage = path.join(hauptOrdner, 'rechnungen'), update = erstelleUpdate(), beende = () => process.exit() } = {}) {
   const testOrdner = path.join(hauptOrdner, 'test'), firmenOrdner = path.join(hauptOrdner, 'firma');
   let db, datenOrdner, test, firma;
   fs.mkdirSync(path.join(hauptOrdner, 'sicherungen'), { recursive: true });
@@ -74,6 +76,8 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
     const spalten = db.prepare('PRAGMA table_info(rechnungen)').all().map((s) => s.name);
     if (!spalten.includes('bar')) trenneNummernkreise();
     else if (!spalten.includes('korrigiert_id')) db.exec('ALTER TABLE rechnungen ADD COLUMN korrigiert_id INTEGER REFERENCES rechnungen(id)');
+    const kundenspalten = db.prepare('PRAGMA table_info(kunden)').all().map((s) => s.name);
+    for (const f of ['email', 'anrede']) if (!kundenspalten.includes(f)) db.exec(`ALTER TABLE kunden ADD COLUMN ${f} TEXT NOT NULL DEFAULT ''`);
     // Entwürfe, in die nie etwas eingetragen wurde; die von heute können noch in einem Fenster offen sein
     db.exec(`DELETE FROM rechnungen WHERE nr IS NULL AND ${UNBERUEHRT} AND erstellt_am < date('now', 'localtime')`);
     datenOrdner = ordner; test = ordner === testOrdner;
@@ -125,7 +129,7 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
   };
 
   // --- Einstellungen
-  const STANDARD = { naechsteNr: '', naechsteNrBar: '', stundensatz: '', versatzX: '0', versatzY: '0', papier: 'weiss', ablage: '', ordnerNormal: '', ordnerBar: '', jahresordner: '' }; // jahresordner: '' = Jahr der Rechnung, sonst z. B. '27'
+  const STANDARD = { naechsteNr: '', naechsteNrBar: '', stundensatz: '', versatzX: '0', versatzY: '0', papier: 'weiss', ablage: '', ordnerNormal: '', ordnerBar: '', jahresordner: '', ...M.STANDARD }; // jahresordner: '' = Jahr der Rechnung, sonst z. B. '27'
   const einstellungen = () => ({ ...STANDARD, ...Object.fromEntries(db.prepare('SELECT name, wert FROM einstellungen').all().map((z) => [z.name, z.wert])) });
   const setze = (name, wert) => db.prepare('INSERT INTO einstellungen(name, wert) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET wert = excluded.wert').run(name, String(wert));
   const hoechsteNr = (bar) => db.prepare('SELECT max(nr) n FROM rechnungen WHERE bar = ?').get(bar).n ?? 0;
@@ -138,7 +142,8 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
     return n;
   };
   const stand = () => ({ ...einstellungen(), naechsteNrBar: String(eingestellteNr(1) || ''), modus: test ? 'test' : 'echt', firma: firma?.name ?? '', version: update.version, ablageStandard: standardAblage, zurueckInTest: !test && !hatFertige(),
-    ordnerNormal: path.basename(zielOrdner(heute(), 0)), ordnerBar: path.basename(zielOrdner(heute(), 1)), baum: ordnerbaum() });
+    ordnerNormal: path.basename(zielOrdner(heute(), 0)), ordnerBar: path.basename(zielOrdner(heute(), 1)), baum: ordnerbaum(),
+    mailStandard: M.STANDARD, mailBeispiel: mailWerte({ art: 'rechnung', nrText: String(eingestellteNr(0) || TESTNUMMER), daten: { datum: heute(), kunde: { name: 'Mustermann Max', type: 'VW Golf', kennzeichen: 'BR-000 MM' } } }, 27480, 'Herr') });
   // für die Einstellungen: welche Ordner es werden und welche es davon schon gibt
   function ordnerbaum() {
     const stufe = (o) => ({ name: path.basename(o), da: fs.existsSync(o) });
@@ -158,7 +163,7 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
   }
 
   function wechsleModus({ aktion, naechsteNr }) {
-    const mitnehmen = Object.entries(einstellungen()).filter(([n]) => ['stundensatz', 'versatzX', 'versatzY', 'papier', 'ablage', 'ordnerNormal', 'ordnerBar', 'jahresordner'].includes(n));
+    const mitnehmen = Object.entries(einstellungen()).filter(([n]) => ['stundensatz', 'versatzX', 'versatzY', 'papier', 'ablage', 'ordnerNormal', 'ordnerBar', 'jahresordner', 'mailBetreff', 'mailText'].includes(n));
     if (aktion === 'zuruecksetzen' && test) {
       try { loescheTestPdfs(); db.close(); db = null; loescheTest(); } catch { throw new Meldung('Bitte geöffnete Test-PDFs schließen und noch einmal zurücksetzen.', 409); } finally { oeffneTest(); }
     } else if (aktion === 'echt' && test) {
@@ -225,6 +230,13 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
     if (neu.ablage !== undefined) neu.ablage = pruefeAblage(String(neu.ablage).trim().replace(/^"(.*)"$/, '$1'));
     for (const f of ['ordnerNormal', 'ordnerBar']) if (neu[f] !== undefined) neu[f] = O.erlaubt(neu[f]);
     if (neu.jahresordner !== undefined && !/^(\d\d)?$/.test(neu.jahresordner)) throw new Meldung('Unbekanntes Jahr.');
+    for (const f of ['mailBetreff', 'mailText']) {
+      if (neu[f] === undefined) continue;
+      neu[f] = String(neu[f]).replace(/\r\n/g, '\n').trim() || M.STANDARD[f]; // leer = wieder der Standardtext
+      if (f === 'mailBetreff') neu[f] = neu[f].replace(/\s+/g, ' ');
+      const falsch = M.unbekannt(neu[f]);
+      if (falsch.length) throw new Meldung(`${falsch.join(', ')} kennt das Tool nicht. Bitte die Knöpfe darunter verwenden.`);
+    }
     // auch ein nicht eigens eingestellter Name zählt: verglichen werden die Ordner, die sich daraus ergeben
     const [normal, bar] = [0, 1].map((b) => zielOrdner(heute(), b, undefined, undefined, { ...einstellungen(), ...neu }).toLowerCase());
     if ((neu.ordnerNormal !== undefined || neu.ordnerBar !== undefined) && normal === bar) throw new Meldung('Normale Rechnungen und Barrechnungen brauchen verschiedene Ordner.');
@@ -254,7 +266,7 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
     const worte = einfach(q).split(/\s+/).filter(Boolean);
     const kompakt = einfach(q).replace(/[^a-z0-9]/g, '');
     const passt = (k) => {
-      const text = einfach([k.nr, k.name, k.zusatz, k.adresse, k.ort, k.type, k.kennzeichen, k.fahrgestellnr].join(' '));
+      const text = einfach([k.nr, k.name, k.zusatz, k.adresse, k.ort, k.type, k.kennzeichen, k.fahrgestellnr, k.email].join(' '));
       return worte.every((w) => text.includes(w)) || (kompakt.length > 2 && einfach(k.kennzeichen).replace(/[^a-z0-9]/g, '').includes(kompakt));
     };
     let treffer = personen();
@@ -302,6 +314,8 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
   function speichereKunde(id, neu) {
     const w = Object.fromEntries(KUNDENFELDER.map((f) => [f, String(neu[f] ?? '').trim()]));
     if (!w.name) throw new Meldung('Bitte einen Namen eingeben.');
+    w.email = M.adressen(w.email) ?? (() => { throw new Meldung('Die E-Mail-Adresse stimmt nicht. Sie sieht zum Beispiel so aus: name@beispiel.at'); })();
+    if (!M.ANREDEN[w.anrede]) w.anrede = '';
     return transaktion(() => {
       if (!id) {
         // weiteres Fahrzeug eines bestehenden Kunden behält dessen Nummer
@@ -312,9 +326,9 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
       }
       const alt = kunde(id);
       db.prepare(`UPDATE kunden SET ${KUNDENFELDER.map((f) => `${f} = ?`)} WHERE id = ?`).run(...Object.values(w), id);
-      if (neu.auchAndere) // gleiche Person, andere Fahrzeuge: nur Name und Anschrift nachziehen
-        db.prepare('UPDATE kunden SET name = ?, zusatz = ?, adresse = ?, ort = ?, land = ?, uid = ? WHERE name = ? AND adresse = ? AND ort = ?')
-          .run(w.name, w.zusatz, w.adresse, w.ort, w.land, w.uid, alt.name, alt.adresse, alt.ort);
+      if (neu.auchAndere) // gleiche Person, andere Fahrzeuge: nur die Angaben zur Person nachziehen
+        db.prepare('UPDATE kunden SET name = ?, zusatz = ?, adresse = ?, ort = ?, land = ?, uid = ?, email = ?, anrede = ? WHERE name = ? AND adresse = ? AND ort = ?')
+          .run(w.name, w.zusatz, w.adresse, w.ort, w.land, w.uid, w.email, w.anrede, alt.name, alt.adresse, alt.ort);
       return kunde(id);
     });
   }
@@ -330,12 +344,30 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
     r.korrigiert = verweis('SELECT id, nr, bar, daten FROM rechnungen WHERE id = ?', r.korrigiert_id);
     return r;
   }
+  // E-Mail und Anrede stehen im Kundenstamm; fehlen sie bei diesem Fahrzeug, gelten die eines anderen desselben Kunden
+  function kontakt(k) {
+    const jetzt = db.prepare('SELECT * FROM kunden WHERE id = ?').get(k?.id ?? null);
+    const alle = jetzt ? [jetzt, ...db.prepare('SELECT * FROM kunden WHERE name = ? AND adresse = ? AND ort = ? AND id <> ? ORDER BY id DESC').all(jetzt.name, jetzt.adresse, jetzt.ort, jetzt.id)] : [];
+    const erste = (f) => alle.find((z) => z[f])?.[f] ?? '';
+    return { email: erste('email'), anrede: erste('anrede') };
+  }
+  const mailWerte = (r, gesamt, anrede) => ({ Anrede: M.anrede(anrede, r.daten.kunde.name), Art: r.art === 'storno' ? 'Stornorechnung' : 'Rechnung', Nummer: r.nrText, Datum: R.datumText(r.daten.datum), Betrag: R.euro(gesamt),
+    Kunde: r.daten.kunde.name, Fahrzeug: [r.daten.kunde.type, r.daten.kunde.kennzeichen].filter(Boolean).join(', '), Firma: firma?.name ?? '' });
+  async function sendeMail(id, basis) {
+    const r = lade(id), k = kontakt(r.daten.kunde), e = einstellungen();
+    if (!r.nr || r.storno) throw new Meldung('Nur fertige, gültige Rechnungen lassen sich per E-Mail senden.', 409);
+    if (!k.email) throw new Meldung('Bei diesem Kunden ist noch keine E-Mail-Adresse eingetragen.', 409);
+    const { datei } = await pdf(id, basis), werte = mailWerte(r, R.rechne(r.daten, r.art).gesamt, k.anrede);
+    try {
+      return { an: k.email, weg: await oeffneMail({ an: k.email, betreff: (test ? 'TEST: ' : '') + M.fuelle(e.mailBetreff, werte), text: M.fuelle(e.mailText, werte), pdf: datei }) };
+    } catch (f) { console.error(f); throw new Meldung('Die E-Mail ließ sich nicht öffnen. Bitte nachsehen, ob in Outlook ein Fenster auf eine Antwort wartet, und noch einmal versuchen.', 500); }
+  }
   const antwort = (id, fenster) => {
     const r = lade(id), bar = r.nr ? r.bar : r.korrigiert?.bar ?? istBar(r.daten), geplanteNr = r.nr ? null : r.korrigiert?.nr ?? geplanteNummer(r.daten.datum, bar);
     r.vorschauNr = R.nummerText(geplanteNr, bar);
     const hinweise = r.nr ? { fehler: [], stellen: [], warnung: [] } : R.pruefe(r.daten), fest = einstellungen().jahresordner, jahr = r.daten.datum.slice(2, 4);
     if (!r.nr && !r.korrigiert && fest && jahr > fest) hinweise.warnung.push(`Diese Rechnung ist aus 20${jahr}, wird aber in „${O.jahresordner(pdfOrdner(), fest)}“ gespeichert. Ändern lässt sich das unter „Einstellungen“.`);
-    return { ...r, bar, pdfDatei: [r.nr && db.prepare('SELECT datei FROM pdfs WHERE rechnung_id = ?').get(id)?.datei].find((d) => d && fs.existsSync(d)), geplanteNr, nrText: r.nrText || r.vorschauNr,
+    return { ...r, bar, pdfDatei: [r.nr && db.prepare('SELECT datei FROM pdfs WHERE rechnung_id = ?').get(id)?.datei].find((d) => d && fs.existsSync(d)), geplanteNr, nrText: r.nrText || r.vorschauNr, kontakt: { ...kontakt(r.daten.kunde), text: M.anrede(kontakt(r.daten.kunde).anrede, r.daten.kunde?.name) },
       fassungen: db.prepare('SELECT id, ersetzt_am FROM fassungen WHERE rechnung_id = ? ORDER BY id DESC').all(id), summen: R.rechne(r.daten, r.art), hinweise, html: R.html(r, { firma, briefkopf: true, fenster, test }) };
   };
   const nurEntwurf = (id) => { const r = lade(id); if (r.nr) throw new Meldung('Diese Rechnung ist fertig. Zum Ändern bitte „Korrigieren“ wählen.', 409); return r; };
@@ -344,7 +376,7 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
   function saeubere(d) {
     const s = Object.fromEntries(TEXTFELDER.map((f) => [f, String(d[f] ?? '').trim()]));
     s.mwst = Number(d.mwst); s.zahlung = d.zahlung === 'bar' ? 'bar' : 'offen';
-    s.kunde = d.kunde ? Object.fromEntries(['id', 'nr', ...KUNDENFELDER].filter((f) => f !== 'notiz').map((f) => [f, d.kunde[f] ?? ''])) : null;
+    s.kunde = d.kunde ? Object.fromEntries(['id', 'nr', ...KUNDENFELDER].filter((f) => !NUR_IM_STAMM.includes(f)).map((f) => [f, d.kunde[f] ?? ''])) : null;
     s.positionen = (Array.isArray(d.positionen) ? d.positionen : []).map((p) => ({ text: String(p.text ?? ''), menge: String(p.menge ?? ''), preis: String(p.preis ?? '') }));
     return s;
   }
@@ -611,10 +643,11 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
       case 'PUT api/einstellungen': speichereEinstellungen(body); if (['ablage', 'ordnerNormal', 'ordnerBar'].some((f) => body[f] !== undefined)) gleicheAb(); return json(stand());
       case 'GET api/kunden': return json(sucheKunden(url.searchParams.get('q') || '', url.searchParams.get('zuletzt') === '1'));
       case 'GET api/personen': return json(suchePersonen(url.searchParams.get('q') || ''));
+      case 'GET api/anrede': return json({ text: M.anrede(url.searchParams.get('art'), url.searchParams.get('name')) });
       case 'GET api/positionen': return json(suchePositionen(url.searchParams.get('q') || ''));
       case 'POST api/kunden': return json(speichereKunde(null, body));
       case 'PUT api/kunden/:id': return json(speichereKunde(id, body));
-      case 'GET api/kunden/:id': { const k = kunde(id); return json({ ...k, andere: db.prepare('SELECT count(*) n FROM kunden WHERE name = ? AND adresse = ? AND ort = ? AND id <> ?').get(k.name, k.adresse, k.ort, id).n }); }
+      case 'GET api/kunden/:id': { const k = kunde(id); return json({ ...k, ...kontakt(k), andere: db.prepare('SELECT count(*) n FROM kunden WHERE name = ? AND adresse = ? AND ort = ? AND id <> ?').get(k.name, k.adresse, k.ort, id).n }); }
       case 'GET api/rechnungen': return json(liste());
       case 'POST api/rechnungen': return json(antwort(neuerEntwurf(body.kundeId), fenster));
       case 'GET api/rechnungen/:id': return json(antwort(id, fenster));
@@ -624,6 +657,7 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
       case 'POST api/rechnungen/:id/fertig': return json(await mitPdf(stelleFertig(id), port, fenster));
       case 'POST api/rechnungen/:id/korrektur': return json({ id: korrigiere(id) });
       case 'POST api/rechnungen/:id/storno': return json(await mitPdf(storniere(id), port, fenster));
+      case 'POST api/rechnungen/:id/mail': return json(await sendeMail(id, `http://127.0.0.1:${port}`));
       case 'POST api/rechnungen/:id/kopie': return json(antwort(kopiere(id, body.zahlung), fenster));
       case 'GET rechnung/:id/html': {
         const e = einstellungen(), druck = url.searchParams.get('druck') === '1'; // Druck: Kundenrechnung in Farbe und Ablageblatt in Schwarzweiß

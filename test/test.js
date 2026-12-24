@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const R = require('../rechnung.js');
+const M = require('../mail.js');
 const { erstelleApp } = require('../server.js');
 
 test('Zahlen in österreichischer Schreibweise', () => {
@@ -75,7 +76,7 @@ test('Namensvorschläge: jede Person einmal, ohne Fahrzeugdaten', async (t) => {
   await api('POST', 'kunden', { name: 'Huber', ort: 'Müllerdorf' });
   const p = await api('GET', 'personen?q=anna%20mull');
   assert.equal(p.length, 2);
-  assert.deepEqual(p.find((x) => x.adresse === 'Weg 1'), { ...mueller, zusatz: '', land: '', uid: 'ATU1', notiz: 'ruft an', nr: '10001', fahrzeuge: 2 });
+  assert.deepEqual(p.find((x) => x.adresse === 'Weg 1'), { ...mueller, zusatz: '', land: '', uid: 'ATU1', notiz: 'ruft an', email: '', anrede: '', nr: '10001', fahrzeuge: 2 });
   assert.equal((await api('POST', 'kunden', { ...mueller, nr: '10001' })).nr, '10001'); // weiteres Fahrzeug behält die Nummer
   assert.equal((await api('POST', 'kunden', { name: 'Fremd', nr: '777' })).nr, '10004'); // unbekannte Nummer zählt nicht
   app.db.exec("UPDATE kunden SET nr = '10000-2' WHERE id = 5");
@@ -500,4 +501,62 @@ test('Update: nur neuere, gültig signierte Versionen; Daten werden vorher gesic
 test('Ohne eingetragene Quelle wird nie nachgesehen', async () => {
   const u = U.erstelleUpdate({ version: '1.0.0', neu: '', quelle: '', schluessel: '' });
   assert.deepEqual(await u.suche(true), { version: '1.0.0', neu: '', verfuegbar: '', fehler: '' });
+});
+
+test('Anrede aus „Nachname Vorname“, mit Titel, Beistrich und Namenszusatz', () => {
+  for (const [name, erwartet] of [['Huber Max', 'Huber'], ['Dr. Huber Max', 'Dr. Huber'], ['Huber Max Dr.', 'Dr. Huber'], ['HUBER Max', 'Huber'], ['Huber, Max', 'Huber'], ['Van der Berg Jan', 'Van der Berg'], ['Di Marco Luigi', 'Di Marco'], ['DI Moser Eva', 'DI Moser']])
+    assert.equal(M.anrede('Herr', name), `Sehr geehrter Herr ${erwartet}`);
+  assert.equal(M.anrede('Frau', 'Huber Eva'), 'Sehr geehrte Frau Huber'); assert.equal(M.anrede('Familie', 'Huber Max'), 'Sehr geehrte Familie Huber');
+  for (const [art, name] of [['', 'Huber Max'], ['Herr', ''], ['constructor', 'Huber']]) assert.equal(M.anrede(art, name), 'Sehr geehrte Damen und Herren');
+});
+
+test('E-Mail als Datei: Empfänger, Betreff mit Umlauten, Text und PDF', (t) => {
+  const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-')); t.after(() => fs.rmSync(ordner, { recursive: true }));
+  const pdf = path.join(ordner, '27001_Jörg.pdf'); fs.writeFileSync(pdf, '%PDF-Inhalt');
+  const betreff = 'Rechnung 27001 – Größe über alles und noch länger 😀';
+  const e = M.eml({ an: 'a@b.at; c@d.at', betreff, text: 'Grüße\n\n<b> & $1', pdf });
+  assert.ok(e.includes('To: a@b.at, c@d.at\r\n') && e.includes('X-Unsent: 1'));
+  const roh = e.split('Subject: ')[1].split('\r\nX-Unsent')[0];
+  assert.equal(roh.split('\r\n ').map((w) => Buffer.from(w.slice(10, -2), 'base64').toString()).join(''), betreff);
+  const teile = e.split('--rechnungstool-teil').map((x) => x.split('\r\n\r\n')[1]).filter(Boolean).map((x) => Buffer.from(x, 'base64').toString());
+  assert.ok(teile[0].includes('Grüße') && teile[0].includes('&#60;b&#62; &#38; $1')); assert.equal(teile[1], '%PDF-Inhalt');
+});
+
+test('Rechnung per E-Mail: Adresse beim Kunden, änderbarer Text, richtige Werte', async (t) => {
+  const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-')), mails = [];
+  // Datenbank einer älteren Version ohne die neuen Spalten
+  const { DatabaseSync } = require('node:sqlite'), alt = new DatabaseSync(path.join(ordner, 'rechnungen.db'));
+  alt.exec(fs.readFileSync(path.join(__dirname, '../schema.sql'), 'utf8')); alt.exec("ALTER TABLE kunden DROP COLUMN email; ALTER TABLE kunden DROP COLUMN anrede; INSERT INTO kunden(nr, name, adresse, ort, type) VALUES('1', 'Huber Eva', 'Weg 1', '5280 Braunau', 'Golf'), ('1', 'Huber Eva', 'Weg 1', '5280 Braunau', 'Polo')"); alt.close();
+  const app = erstelleApp(ordner, { autoPdf: false, oeffneMail: async (m) => { mails.push(m); return 'outlook'; } });
+  await new Promise((ok) => app.server.listen(0, '127.0.0.1', ok));
+  const basis = `http://127.0.0.1:${app.server.address().port}`;
+  t.after(() => { app.server.close(); app.db.close(); fs.rmSync(ordner, { recursive: true }); });
+  const api = async (m, p, d) => (await fetch(`${basis}/api/${p}`, { method: m, headers: { origin: basis }, body: d && JSON.stringify(d) })).json();
+
+  const r = await api('POST', 'rechnungen', { kundeId: 1 });
+  await api('PUT', `rechnungen/${r.id}`, { ...r.daten, ...beispiel, datum: '2027-01-04' });
+  assert.match((await api('POST', `rechnungen/${r.id}/mail`)).fehler, /fertige/);
+  const f = await api('POST', `rechnungen/${r.id}/fertig`);
+  assert.equal(f.kontakt.email, ''); assert.match((await api('POST', `rechnungen/${r.id}/mail`)).fehler, /noch keine/);
+  const pdf = path.join(ordner, 'r.pdf'); fs.writeFileSync(pdf, 'x'); app.db.prepare('INSERT INTO pdfs VALUES(?, ?)').run(r.id, pdf);
+
+  // erst nach der Rechnung eingetragen, und beim anderen Fahrzeug: gilt trotzdem
+  assert.match((await api('PUT', 'kunden/2', { ...(await api('GET', 'kunden/2')), email: 'eva@' })).fehler, /E-Mail-Adresse/);
+  await api('PUT', 'kunden/2', { ...(await api('GET', 'kunden/2')), email: ' eva@huber.at , buero@huber.at', anrede: 'Frau' });
+  assert.equal((await api('GET', 'kunden/1')).email, 'eva@huber.at; buero@huber.at');
+  assert.equal((await api('POST', `rechnungen/${r.id}/mail`)).weg, 'outlook');
+  assert.equal(mails[0].an, 'eva@huber.at; buero@huber.at'); assert.equal(mails[0].pdf, pdf); assert.match(mails[0].betreff, /^TEST: Rechnung 27001/);
+  assert.ok(mails[0].text.startsWith('Sehr geehrte Frau Huber,\n\nim Anhang finden Sie die Rechnung 27001 vom 04.01.2027 über € 376,68.'));
+  assert.ok(!JSON.stringify((await api('GET', `rechnungen/${r.id}`)).daten).includes('eva@')); // bleibt aus Rechnung und PDF draußen
+
+  assert.match((await api('PUT', 'einstellungen', { mailText: 'Hallo {Anrde}' })).fehler, /\{Anrde\}/);
+  await api('PUT', 'einstellungen', { mailText: '{anrede}!\r\nIhr {Fahrzeug}, {Kunde}', mailBetreff: 'Re {Nummer}' });
+  await api('POST', `rechnungen/${r.id}/mail`);
+  assert.equal(mails[1].text, 'Sehr geehrte Frau Huber!\nIhr Golf, Huber Eva'); assert.equal(mails[1].betreff, 'TEST: Re 27001');
+  const s = await api('PUT', 'einstellungen', { mailText: '' }); assert.equal(s.mailText, s.mailStandard.mailText);
+
+  // Umstellung auf Echtbetrieb behält die Vorlage; stornierte Rechnungen gehen nicht mehr hinaus
+  await api('POST', `rechnungen/${r.id}/storno`);
+  assert.match((await api('POST', `rechnungen/${r.id}/mail`)).fehler, /gültige/);
+  assert.equal((await api('POST', 'modus', { aktion: 'echt', naechsteNr: '27001' })).mailBetreff, 'Re {Nummer}');
 });

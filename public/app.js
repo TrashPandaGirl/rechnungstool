@@ -33,17 +33,19 @@ function zeilenAktiv(wurzel, fn) {
   });
 }
 
-function frage(titel, text, knopf) {
+// zweiter: Beschriftung eines weiteren Knopfs; die Antwort ist dann 'zweiter'
+function frage(titel, text, knopf, zweiter) {
   return new Promise((ok) => {
     dialog.innerHTML = `<form method="dialog"><h2>${esc(titel)}</h2><p>${esc(text)}</p>
-      <div class="zeile"><button class="haupt" value="ja">${esc(knopf)}</button><button value="nein" autofocus>Abbrechen</button></div></form>`;
-    dialog.returnValue = ''; dialog.onclose = () => ok(dialog.returnValue === 'ja'); dialog.showModal();
+      <div class="zeile"><button class="haupt" value="ja">${esc(knopf)}</button>${zweiter ? `<button class="haupt" value="zweiter">${esc(zweiter)}</button>` : ''}<button value="nein" autofocus>Abbrechen</button></div></form>`;
+    dialog.returnValue = ''; dialog.onclose = () => ok(dialog.returnValue === 'zweiter' ? 'zweiter' : dialog.returnValue === 'ja'); dialog.showModal();
   });
 }
 
 // ---------- Kunden
-const FELDER = [['name', 'Name'], ['zusatz', 'Zusatz (z. B. z. Hd.)'], ['adresse', 'Straße und Hausnummer'], ['ort', 'PLZ und Ort'], ['land', 'Land (nur Ausland)'], ['uid', 'UID-Nummer'],
+const FELDER = [['name', 'Name'], ['zusatz', 'Zusatz (z. B. z. Hd.)'], ['adresse', 'Straße und Hausnummer'], ['ort', 'PLZ und Ort'], ['land', 'Land (nur Ausland)'], ['uid', 'UID-Nummer'], ['email', 'E-Mail-Adresse'], ['anrede', 'Anrede in E-Mails'],
   ['type', 'Fahrzeug'], ['kennzeichen', 'Kennzeichen'], ['erstzulassung', 'Erstzulassung'], ['fahrgestellnr', 'Fahrgestellnummer'], ['motornr', 'Motornummer'], ['notiz', 'Interne Notiz (nicht auf der Rechnung)']];
+const ANREDEN = [['', 'Allgemein'], ['Herr', 'Herr'], ['Frau', 'Frau'], ['Familie', 'Familie']];
 const FAHRZEUG = ['type', 'kennzeichen', 'erstzulassung', 'fahrgestellnr', 'motornr'];
 
 // Vorschläge unter einem Eingabefeld, per Maus oder Pfeiltasten und Enter
@@ -91,33 +93,46 @@ function namensVorschlaege(formular, setzeNr) {
     zeile: (p) => `<strong>${esc(p.name)}</strong><div class="nebentext">${esc(ortKurz(p)) || 'Keine Anschrift hinterlegt'} · ${p.fahrzeuge === 1 ? '1 Fahrzeug' : `${p.fahrzeuge} Fahrzeuge`}</div>`,
     waehle: (p) => {
       FELDER.filter(([f]) => !FAHRZEUG.includes(f)).forEach(([f]) => { formular.elements[f].value = p[f]; });
-      setzeNr(p.nr); formular.elements.type.focus();
+      setzeNr(p.nr); formular.elements.anrede.dispatchEvent(new Event('change')); formular.elements.type.focus();
     },
   });
 }
 
-function kundenDialog(k = {}) {
+// feld: dort steht der Cursor beim Öffnen
+function kundenDialog(k = {}, feld) {
   return new Promise((ok) => {
     let ergebnis = null, nr;
     dialog.innerHTML = `<form><h2>${k.id ? `Kunde ${esc(k.nr)} bearbeiten` : k.name ? `Neues Fahrzeug für ${esc(k.name)}` : 'Neuer Kunde'}</h2><div class="raster">
       <div class="breit vorschlagsfeld"><label>Name<input name="name" value="${esc(k.name)}" required autocomplete="off" ${k.id ? '' : 'placeholder="Tippen, um bestehende Kunden zu finden"'}></label>
         <ul id="vorschlaege" class="vorschlaege" role="listbox" aria-label="Bestehende Kunden" hidden></ul></div>
-      ${FELDER.slice(1).map(([f, t]) => `<label class="${f === 'notiz' ? 'breit' : ''}">${t}<input name="${f}" value="${esc(k[f])}" autocomplete="off"></label>`).join('')}</div>
-      ${k.andere ? `<label class="haken" style="margin-bottom:14px"><input type="checkbox" name="auchAndere" checked>Name, Anschrift und UID auch bei ${k.andere === 1 ? 'dem anderen Fahrzeug' : `den ${k.andere} anderen Fahrzeugen`} dieses Kunden ändern</label>` : ''}
+      ${FELDER.slice(1).map(([f, t]) => `<label class="${f === 'notiz' ? 'breit' : ''}">${t}${f === 'anrede' ? `<select name="anrede">${ANREDEN.map(([w, b]) => `<option value="${w}" ${w === (k.anrede || '') ? 'selected' : ''}>${b}</option>`).join('')}</select><span class="nebentext" id="anredetext"></span>`
+        : `<input name="${f}" value="${esc(k[f])}" autocomplete="off" ${f === 'email' ? 'inputmode="email" placeholder="name@beispiel.at"' : ''}>`}</label>`).join('')}</div>
+      ${k.andere ? `<label class="haken" style="margin-bottom:14px"><input type="checkbox" name="auchAndere" checked>Name, Anschrift, UID und E-Mail auch bei ${k.andere === 1 ? 'dem anderen Fahrzeug' : `den ${k.andere} anderen Fahrzeugen`} dieses Kunden ändern</label>` : ''}
       ${k.id ? '' : '<p class="nebentext" id="kundenNr" role="status"></p>'}
+      <p class="feldfehler" id="dialogfehler" role="alert"></p>
       <div class="zeile"><button class="haupt">Speichern</button><button type="button" id="zu">Abbrechen</button></div></form>`;
     if (!k.id) {
       const setzeNr = (neu = k.nr) => { nr = neu; $('#kundenNr').textContent = nr ? `Bestehender Kunde, behält die Kunden-Nr. ${nr}.` : 'Neuer Kunde, bekommt eine neue Kunden-Nr.'; };
       setzeNr(); namensVorschlaege($('form', dialog), setzeNr);
     }
+    // zeigt gleich, wie die Anrede in der E-Mail lautet
+    const felder = $('form', dialog).elements;
+    let lauf = 0;
+    const zeigeAnrede = sicher(async () => {
+      const n = ++lauf, { text } = await api('GET', `anrede?art=${encodeURIComponent(felder.anrede.value)}&name=${encodeURIComponent(felder.name.value)}`);
+      if (n === lauf && $('#anredetext')) $('#anredetext').textContent = `„${text}“`;
+    });
+    felder.anrede.onchange = zeigeAnrede; felder.name.addEventListener('change', zeigeAnrede); zeigeAnrede();
     $('#zu').onclick = () => dialog.close();
     $('form', dialog).onsubmit = sicher(async (e) => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target));
-      ergebnis = await api(k.id ? 'PUT' : 'POST', k.id ? `kunden/${k.id}` : 'kunden', { ...d, nr, auchAndere: !!d.auchAndere });
+      try { ergebnis = await api(k.id ? 'PUT' : 'POST', k.id ? `kunden/${k.id}` : 'kunden', { ...d, nr, auchAndere: !!d.auchAndere }); }
+      catch (f) { $('#dialogfehler').textContent = f.message; if (f.message.includes('E-Mail')) felder.email.focus(); return; } // die Meldung unten läge hinter dem Fenster
       dialog.close(); melde('Kunde gespeichert.');
     });
     dialog.onclose = () => ok(ergebnis); dialog.showModal();
+    if (feld) felder[feld].focus();
   });
 }
 
@@ -148,7 +163,7 @@ function kundenSuche(ziel, waehle, titel, { zuletzt, schreibe } = {}) {
     gezeigt = q;
     treffer.innerHTML = !anzahl ? `<div class="leer">${q.trim() ? 'Kein Kunde gefunden. Schreibweise prüfen oder „Neuer Kunde“ wählen.' : 'Oben den Namen oder das Kennzeichen eintippen.'}</div>`
       : `${zuletzt && !q.trim() ? '<h2>Zuletzt verwendet</h2>' : ''}<ul class="personen">${personen.map((p) => `<li><div><strong>${esc(p.name)}</strong><br>${esc(ortKurz(p)) || 'Keine Anschrift hinterlegt'}
-          <div class="nebentext">Kunden-Nr. ${esc([...new Set([p.nr, ...p.fahrzeuge.map((k) => k.nr)])].join(', '))}${p.notiz ? ` · ${esc(p.notiz)}` : ''}</div></div>
+          <div class="nebentext">Kunden-Nr. ${esc([...new Set([p.nr, ...p.fahrzeuge.map((k) => k.nr)])].join(', '))}${p.email ? ` · ${esc(p.email)}` : ''}${p.notiz ? ` · ${esc(p.notiz)}` : ''}</div></div>
         <div class="fahrzeuge">${p.fahrzeuge.map(fahrzeug).join('')}${p.fahrzeuge.length > SICHTBAR ? `<button type="button" class="leise" data-mehr>${p.fahrzeuge.length - SICHTBAR} weitere zeigen</button>` : ''}
           <button type="button" class="leise" data-neu="${p.fahrzeuge[0].id}" data-nr="${esc(p.nr)}">Neues Fahrzeug anlegen</button></div></li>`).join('')}</ul>
         ${anzahl > personen.length ? `<p class="nebentext">${personen.length} von ${anzahl} Kunden. Suche eingrenzen, um weitere zu sehen.</p>` : ''}`;
@@ -248,10 +263,10 @@ async function seiteRechnung(id) {
   return r.nr ? zeigeFertig(r, papier) : zeigeEntwurf(r, papier);
 }
 
-// Nach dem Fertigstellen: Druckfenster öffnen, sobald die fertige Rechnung angezeigt wird
-let gleichDrucken = null;
-function nachFertig(a) {
-  gleichDrucken = a.id;
+// Nach dem Fertigstellen: Druckfenster oder E-Mail öffnen, sobald die fertige Rechnung angezeigt wird
+let gleich = null;
+function nachFertig(a, weg = 'druck') {
+  gleich = { id: a.id, weg };
   if (a.pdfFehler) melde(`Rechnung ${a.nrText} ist fertig, aber das PDF wurde nicht gespeichert. Bitte „PDF mit Briefkopf“ anklicken.`, true);
   else melde(`Rechnung ${a.nrText} ist fertig. Gespeichert in ${a.pdfDatei?.split(/[\\/]/).slice(-4, -1).join(' › ')}`);
 }
@@ -260,6 +275,15 @@ function drucke(id) {
   const f = document.createElement('iframe'); f.id = 'drucker'; f.style.cssText = 'position:fixed;width:210mm;height:297mm;left:-9999px;top:0;border:0';
   f.src = `/rechnung/${id}/html?druck=1`; f.onload = async () => { await Promise.all([...f.contentDocument.querySelectorAll('image')].map((b) => b.decode().catch(() => {}))); f.contentWindow.focus(); f.contentWindow.print(); };
   document.body.append(f);
+}
+
+async function sendeMail(id) {
+  const b = $('#mail'); b.disabled = true; b.textContent = 'Outlook wird geöffnet …';
+  try {
+    const { weg } = await api('POST', `rechnungen/${id}/mail`);
+    $('#mailstand').textContent = weg === 'outlook' ? 'Die E-Mail ist in Outlook offen. Siehst du sie nicht, klick unten in der Taskleiste auf Outlook. Verschickt wird sie erst, wenn du dort auf „Senden“ klickst.'
+      : 'Die E-Mail ist geöffnet. Bitte nachsehen, ob Text und PDF dabei sind, und dann auf „Senden“ klicken.';
+  } finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Per E-Mail senden'; } }
 }
 
 function zeigeFertig(r, papier) {
@@ -277,7 +301,9 @@ function zeigeFertig(r, papier) {
     <h1>${r.art === 'storno' ? 'Stornorechnung' : art} ${r.nrText} ${r.storno ? '<span class="marke rot">storniert</span>' : ''}</h1>
     <div class="block"><strong>${esc(r.daten.kunde.name)}</strong><br>${esc(ortKurz(r.daten.kunde))}<br>${esc([r.daten.kunde.type, r.daten.kunde.kennzeichen].filter(Boolean).join(', '))}
       <div class="summen"><span>Rechnungsdatum</span><span class="zahl">${datum(r.daten.datum)}</span><span class="gesamt">Gesamt</span><span class="zahl gesamt">€ ${euro(r.summen.gesamt)}</span></div></div>
-    <div class="block"><h2>Ausgeben</h2><div class="zeile"><button class="haupt" id="druck">Drucken</button><a class="knopf" href="/rechnung/${r.id}/pdf" target="_blank">PDF mit Briefkopf</a>${r.bezug || r.storno ? '' : '<button type="button" id="kopie" class="leise">Als Vorlage für eine neue Rechnung</button>'}</div>
+    <div class="block"><h2>Ausgeben</h2><div class="zeile"><button class="haupt" id="druck">Drucken</button><a class="knopf" href="/rechnung/${r.id}/pdf" target="_blank">PDF mit Briefkopf</a>${r.kontakt.email && !r.storno ? '<button type="button" id="mail">Per E-Mail senden</button>' : ''}${r.bezug || r.storno ? '' : '<button type="button" id="kopie" class="leise">Als Vorlage für eine neue Rechnung</button>'}</div>
+      ${r.storno ? '' : r.kontakt.email ? `<p class="nebentext">E-Mail an ${esc(r.kontakt.email)}, „${esc(r.kontakt.text)}“ <button type="button" id="mailadresse" class="leise knapp">Ändern</button></p><p id="mailstand" role="status"></p>`
+        : '<p class="nebentext">Keine E-Mail-Adresse hinterlegt. <button type="button" id="mailadresse" class="leise knapp">E-Mail-Adresse eintragen</button></p>'}
       <p class="nebentext">Gedruckt wird zweimal: in Farbe für den Kunden, danach in Schwarzweiß für die Ablage. ${papier === 'vorgedruckt' ? 'Papier einlegen: zuerst Briefpapier, danach weißes Papier. ' : ''}Im Druckfenster „Farbe“, einseitigen Druck und Skalierung 100 % einstellen.</p>
       ${r.pdfDatei ? `<p class="nebentext pfad">Gespeichert als ${esc(r.pdfDatei)}</p>` : ''}</div>
     ${auswege}
@@ -285,8 +311,10 @@ function zeigeFertig(r, papier) {
   zeigeVorschau(r.html);
   $('#fenster').onchange = (e) => { fenster = e.target.checked; lade(); };
   $('#druck').onclick = () => drucke(r.id);
-  if (gleichDrucken === r.id) drucke(r.id);
-  gleichDrucken = null;
+  if ($('#mail')) $('#mail').onclick = sicher(() => sendeMail(r.id));
+  if ($('#mailadresse')) $('#mailadresse').onclick = sicher(async () => { if (await kundenDialog(await api('GET', `kunden/${r.daten.kunde.id}`), 'email')) lade(); });
+  if (gleich?.id === r.id) { if (gleich.weg === 'mail' && $('#mail')) $('#mail').click(); else drucke(r.id); }
+  gleich = null;
   $('#kopie').onclick = sicher(async () => { const n = await api('POST', `rechnungen/${r.id}/kopie`); location.hash = `#/rechnung/${n.id}`; });
   if ($('#korrektur')) $('#korrektur').onclick = sicher(async () => { const n = await api('POST', `rechnungen/${r.id}/korrektur`); location.hash = `#/rechnung/${n.id}`; });
   if ($('#umstellen')) $('#umstellen').onclick = sicher(async () => {
@@ -339,9 +367,9 @@ function zeigeEntwurf(r, papier) {
   const formular = $('#formular'), koerper = $('.positionen tbody');
   const lies = () => ({ ...Object.fromEntries(new FormData(formular)), kunde: d.kunde,
     positionen: [...koerper.rows].map((z) => Object.fromEntries([...z.querySelectorAll('[data-f]')].map((e) => [e.dataset.f, e.value]))) });
-  let warte, offen = false, geprueft = false, letzte = Promise.resolve(), hinweise = r.hinweise, geplanteNr = r.geplanteNr, nrText = r.nrText;
+  let warte, offen = false, geprueft = false, letzte = Promise.resolve(), hinweise = r.hinweise, kontakt = r.kontakt, geplanteNr = r.geplanteNr, nrText = r.nrText;
   const zeige = (a) => {
-    hinweise = a.hinweise; geplanteNr = a.geplanteNr; nrText = a.nrText;
+    hinweise = a.hinweise; kontakt = a.kontakt; geplanteNr = a.geplanteNr; nrText = a.nrText;
     [...koerper.rows].forEach((z, i) => { $('[data-summe]', z).textContent = a.summen.zeilen[i] ? euro(a.summen.zeilen[i]) : ''; });
     inhalt.querySelectorAll('[data-s]').forEach((e) => { e.textContent = euro(a.summen[e.dataset.s]); });
     zeigeHinweise();
@@ -415,10 +443,12 @@ function zeigeEntwurf(r, papier) {
     geprueft = true; zeigeHinweise();
     if (hinweise.fehler.length) { const f = hinweise.stellen.map(stelle).find(Boolean); f?.focus(); f?.select?.(); return; }
     if (!geplanteNr) return nummerFestlegen();
-    if (!await frage(r.korrigiert ? `Korrektur für Rechnung Nr. ${nrText} übernehmen?` : `Als Rechnung Nr. ${nrText} fertigstellen?`, `Gesamt € ${$('[data-s=gesamt]').textContent}. ${r.korrigiert ? 'Die bisherige Fassung bleibt im Tool einsehbar.' : 'Bei einem Fehler lässt sich die Rechnung später korrigieren.'} Das PDF wird ${r.korrigiert ? 'ersetzt' : 'gespeichert'} und das Druckfenster geöffnet.${papier === 'vorgedruckt' ? ' Papier einlegen: zuerst Briefpapier, danach weißes Papier.' : ''}`, r.korrigiert ? 'Übernehmen' : 'Fertigstellen')) return;
+    const fertig = r.korrigiert ? 'Übernehmen' : 'Fertigstellen', mail = kontakt.email;
+    const weg = await frage(r.korrigiert ? `Korrektur für Rechnung Nr. ${nrText} übernehmen?` : `Als Rechnung Nr. ${nrText} fertigstellen?`, `Gesamt € ${$('[data-s=gesamt]').textContent}. ${r.korrigiert ? 'Die bisherige Fassung bleibt im Tool einsehbar.' : 'Bei einem Fehler lässt sich die Rechnung später korrigieren.'} Das PDF wird ${r.korrigiert ? 'ersetzt' : 'gespeichert'} und ${mail ? `das Druckfenster oder eine E-Mail an ${mail} geöffnet. Beides geht auch später noch` : 'das Druckfenster geöffnet'}.${papier === 'vorgedruckt' ? ' Papier einlegen: zuerst Briefpapier, danach weißes Papier.' : ''}`, mail ? `${fertig} und drucken` : fertig, mail && `${fertig} und E-Mail`);
+    if (!weg) return;
     const knopf = $('#formular .haupt'); knopf.disabled = true; knopf.textContent = 'Wird fertiggestellt …';
     let a;
-    try { a = await api('POST', `rechnungen/${r.id}/fertig`); nachFertig(a); }
+    try { a = await api('POST', `rechnungen/${r.id}/fertig`); nachFertig(a, weg === 'zweiter' ? 'mail' : 'druck'); }
     catch (f) { knopf.disabled = false; knopf.textContent = fertigText; throw f; }
     vorDemVerlassen = null;
     if (a.id === r.id) lade(); else location.replace(`#/rechnung/${a.id}`);
@@ -565,7 +595,14 @@ async function seiteEinstellungen() {
     <div class="block"><h2>Drucken</h2><label>Papier für die Kundenrechnung<select name="papier"><option value="weiss">Weißes Papier, der Briefkopf wird in Farbe mitgedruckt</option><option value="vorgedruckt" ${e.papier === 'vorgedruckt' ? 'selected' : ''}>Vorgedrucktes Briefpapier, der Briefkopf wird nicht gedruckt</option></select></label>
       <p class="nebentext">Das zweite Blatt für die Ablage ist immer schwarzweiß mit Briefkopf, auf weißem Papier.</p>
       <div id="ausrichten"><p class="nebentext">Sitzt der Druck auf dem Briefpapier verschoben, hier in Millimetern korrigieren. Minus schiebt nach links bzw. oben.</p>
-      <div class="raster"><label>Nach rechts (mm)<input name="versatzX" value="${esc(e.versatzX)}"></label><label>Nach unten (mm)<input name="versatzY" value="${esc(e.versatzY)}"></label></div></div></div></form>
+      <div class="raster"><label>Nach rechts (mm)<input name="versatzX" value="${esc(e.versatzX)}"></label><label>Nach unten (mm)<input name="versatzY" value="${esc(e.versatzY)}"></label></div></div></div>
+    <div class="block" id="mailvorlage"><h2>E-Mail an Kunden</h2><p class="nebentext">Dieser Text steht in jeder neuen E-Mail. Die grünen Wörter ersetzt das Tool durch die Angaben der Rechnung. Eine Signatur aus Outlook kommt darunter dazu.</p>
+      <label>Betreff<input name="mailBetreff" value="${esc(e.mailBetreff)}"></label>
+      <label style="margin-top:14px">Text<textarea name="mailText" rows="10">${esc(e.mailText)}</textarea></label>
+      <div class="zeile platzhalter" role="group" aria-label="Angabe einfügen"><span class="nebentext">An der Schreibmarke einfügen:</span>${Object.keys(e.mailBeispiel).map((n) => `<button type="button" data-platz="{${n}}">${n}</button>`).join('')}</div>
+      <h3>So sieht es zum Beispiel aus</h3><div class="mailbeispiel" aria-live="polite"></div>
+      <p class="nebentext">Ob „Herr“, „Frau“ oder „Familie“, stellst du beim Kunden ein. Ohne Angabe steht dort „Sehr geehrte Damen und Herren“.</p>
+      <button type="button" class="leise" id="mailstandard" style="padding-left:0">Ursprünglichen Text wiederherstellen</button></div></form>
     ${e.modus === 'test' ? '<div class="block" style="max-width:760px;margin-top:28px"><h2>Testmodus beenden</h2><p class="nebentext">Erst wenn alles passt und ihr ab jetzt echte Rechnungen schreiben wollt.</p><button id="echt">Echtbetrieb starten</button></div><div class="block" style="max-width:760px"><h2>Firmendaten und Kunden</h2><p class="nebentext">Eine neue Datendatei ersetzt den Kundenstamm. Das geht nur im Testmodus.</p><label class="knopf dateiwahl"><span>Neue Datendatei einlesen</span><input type="file" id="neueDaten" accept=".rechnungsdaten"></label></div>'
     : e.zurueckInTest ? '<div class="block" style="max-width:760px;margin-top:28px"><h2>Echtbetrieb</h2><p class="nebentext">Solange noch keine echte Rechnung fertig ist, geht es zurück in den Testmodus.</p><button id="zurueck">Zurück in den Testmodus</button></div>' : ''}`;
   inhalt.insertAdjacentHTML('beforeend', `<div class="block" style="max-width:760px;margin-top:28px"><h2>Programm</h2><p class="nebentext" id="versionstext" role="status">Version ${esc(e.version)}</p><button id="nachsehen">Nach neuer Version suchen</button></div>`);
@@ -602,6 +639,25 @@ async function seiteEinstellungen() {
     feld.onchange = () => { if (feld.name === 'papier') zeigePapier(); letzte = letzte.then(() => speichere(feld)); };
     if (feld.matches('input')) feld.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); feld.blur(); } };
   }
+  // E-Mail-Vorlage: Vorschau beim Tippen, Knöpfe fügen an der Schreibmarke ein
+  const betreff = felder.mailBetreff, text = felder.mailText;
+  const zeigeBeispiel = () => {
+    const fuelle = (t) => esc(t).replace(/\{(\w+)\}/g, (alles, n) => { const f = Object.keys(e.mailBeispiel).find((x) => x.toLowerCase() === n?.toLowerCase()); return f ? `<mark>${esc(e.mailBeispiel[f])}</mark>` : alles; });
+    $('.mailbeispiel').innerHTML = `<strong>${fuelle(betreff.value)}</strong><div>${fuelle(text.value)}</div>`;
+  };
+  let ziel = text, eingefuegt = false; // Einfügen per Knopf löst beim Verlassen kein eigenes change aus
+  for (const f of [betreff, text]) { f.addEventListener('focus', () => { ziel = f; }); f.addEventListener('blur', () => { if (eingefuegt) { eingefuegt = false; f.onchange(); } }); f.addEventListener('input', zeigeBeispiel); f.addEventListener('change', () => letzte.then(zeigeBeispiel)); }
+  zeigeBeispiel();
+  $('.platzhalter').onmousedown = (ev) => ev.preventDefault(); // das Feld behält die Schreibmarke
+  $('.platzhalter').onclick = (ev) => {
+    const b = ev.target.closest('[data-platz]'); if (!b) return;
+    ziel.focus(); ziel.setRangeText(b.dataset.platz, ziel.selectionStart, ziel.selectionEnd, 'end'); zeigeBeispiel(); eingefuegt = true;
+  };
+  $('#mailstandard').onclick = sicher(async () => {
+    if (!await frage('Ursprünglichen Text wiederherstellen?', 'Dein eigener Betreff und Text gehen dabei verloren.', 'Wiederherstellen')) return;
+    for (const f of [betreff, text]) { f.value = e.mailStandard[f.name]; f.onchange(); }
+    zeigeBeispiel();
+  });
   $('form', inhalt).onsubmit = (ev) => ev.preventDefault();
   vorDemVerlassen = () => { document.activeElement?.blur(); return letzte; };
 }

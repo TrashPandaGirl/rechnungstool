@@ -31,6 +31,17 @@ function bild(name) {
     ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save('${path.join(ordner, `${name}.png`)}')`);
   } catch (e) { console.log(`Kein Bild „${name}“: ${e.message.split('\n')[0]}`); }
 }
+// Auf dem Test-PC gibt es kein Outlook. Dieser Ersatz bietet dieselben Befehle an und schreibt auf, was ankommt.
+const NET = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319';
+const OUTLOOK = `using System; using System.IO; using System.Runtime.InteropServices;
+[assembly: ComVisible(false)]
+[ComVisible(true), Guid("3B0E3C52-7B0F-4F0C-9C52-0F6B5D1C0A11"), ProgId("Outlook.Application"), ClassInterface(ClassInterfaceType.AutoDual)] public class Anwendung { public Nachricht CreateItem(int art) { return new Nachricht(); } }
+[ComVisible(true), Guid("3B0E3C52-7B0F-4F0C-9C52-0F6B5D1C0A12"), ClassInterface(ClassInterfaceType.AutoDual)] public class Anhaenge { public string Datei = ""; public object Add(string datei) { if (!File.Exists(datei)) throw new Exception("fehlt"); Datei = datei; return this; } }
+[ComVisible(true), Guid("3B0E3C52-7B0F-4F0C-9C52-0F6B5D1C0A13"), ClassInterface(ClassInterfaceType.AutoDual)] public class Nachricht {
+  string html = ""; Anhaenge a = new Anhaenge(); public string To { get; set; } public string Subject { get; set; } public string Body { get; set; } public int BodyFormat { get { return 2; } }
+  public Anhaenge Attachments { get { return a; } } public Nachricht GetInspector { get { return this; } } public string Caption { get { return Subject; } } public void Activate() { }
+  public void Display() { html = "<html><body lang=DE><p>Signatur</p></body></html>"; }
+  public string HTMLBody { get { return html; } set { html = value; File.WriteAllText(Environment.GetEnvironmentVariable("PUBLIC") + "\\\\mail.txt", string.Join("\\n", new[] { To, Subject, a.Datei, html })); } } }`;
 const installiere = () => execFileSync(setup, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'], { stdio: 'ignore' });
 
 (async () => {
@@ -66,6 +77,22 @@ const installiere = () => execFileSync(setup, ['/VERYSILENT', '/SUPPRESSMSGBOXES
     console.log(ps("Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'msedge|node|cmd|wscript' -and $_.CommandLine -notmatch '--type=' } | ForEach-Object CommandLine | Out-String -Width 400"));
     throw e;
   } finally { bild('tool'); }
+
+  schritt('E-Mail in Outlook (Ersatz) mit Empfänger, Betreff, Text und PDF');
+  await api('PUT', `kunden/${kunde.id}`, { ...kunde, email: 'joerg@example.org', anrede: 'Herr' });
+  const cs = path.join(process.env.PUBLIC, 'outlook.cs'), dll = path.join(process.env.PUBLIC, 'outlook.dll'), post = path.join(process.env.PUBLIC, 'mail.txt');
+  fs.writeFileSync(cs, OUTLOOK); execFileSync(`${NET}\\csc.exe`, ['/nologo', '/target:library', `/out:${dll}`, cs], { stdio: 'inherit' });
+  execFileSync(`${NET}\\RegAsm.exe`, [dll, '/codebase', '/nologo', '/silent'], { stdio: 'ignore' });
+  assert.equal((await api('POST', `rechnungen/${r.id}/mail`)).weg, 'outlook');
+  const [an, betreff, anhang, text] = fs.readFileSync(post, 'utf8').split('\n');
+  assert.equal(an, 'joerg@example.org'); assert.equal(betreff, 'TEST: Rechnung 27001 – Muster KFZ'); assert.match(anhang, /TEST_27001_Jörg_Müller\.pdf$/);
+  assert.match(text, /^<html><body lang=DE><p class=MsoNormal>Sehr geehrter Herr Jörg,<\/p>.*€ 12,00.*Freundliche Grüße.*<p>Signatur<\/p><\/body>/);
+  execFileSync(`${NET}\\RegAsm.exe`, [dll, '/unregister', '/nologo', '/silent'], { stdio: 'ignore' });
+
+  schritt('E-Mail als Datei, wenn sich Outlook nicht steuern lässt');
+  assert.equal((await api('POST', `rechnungen/${r.id}/mail`)).weg, 'datei');
+  assert.ok(fs.statSync(path.join(require('node:os').tmpdir(), 'rechnungstool-mail', 'E-Mail.eml')).size > 5000);
+  await pause(3000); bild('mail'); try { execFileSync('taskkill', ['/IM', 'OpenWith.exe', '/F'], { stdio: 'ignore' }); } catch { /* es war keines offen */ }
 
   schritt('Zweites Mal installieren, wie beim Aktualisieren');
   installiere(); await warteAuf('Tool startet nach dem Aktualisieren', laeuft);
