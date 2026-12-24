@@ -13,8 +13,6 @@ try { if (fso.FileExists(protokoll) && fso.GetFile(protokoll).Size > 1000000) fs
 umgebung("DATEN") = daten;
 if (WScript.Arguments.length && WScript.Arguments(0) === "still") umgebung("KEIN_BROWSER") = "1";
 shell.CurrentDirectory = programm;
-shell.Run('cmd.exe /d /s /c ""' + programm + '\\node\\node.exe" --disable-warning=ExperimentalWarning server.js >> "' + protokoll + '" 2>&1"', 0, false);
-
 function laeuft() {
   try {
     var h = new ActiveXObject("WinHttp.WinHttpRequest.5.1");
@@ -25,6 +23,10 @@ function laeuft() {
     return h.Status === 200;
   } catch (e) { return false; }
 }
+// Laeuft das Tool schon, haelt es das Protokoll gesperrt. Der zweite Start oeffnet dann nur ein neues Fenster.
+var ziel = laeuft() ? "nul" : '"' + protokoll + '"';
+shell.Run('cmd.exe /d /s /c ""' + programm + '\\node\\node.exe" --disable-warning=ExperimentalWarning server.js >> ' + ziel + ' 2>&1"', 0, false);
+
 var ok = false;
 for (var i = 0; i < 40 && !ok; i++) { WScript.Sleep(750); ok = laeuft(); }
 if (!ok) shell.Popup("Das Rechnungstool ist nicht gestartet.\n\nBitte den PC neu starten und es noch einmal versuchen. Deine Daten sind nicht betroffen.\n\nHilft das nicht, bitte diese Meldung fotografieren.\n" + protokoll, 0, "Rechnungstool", 48);
