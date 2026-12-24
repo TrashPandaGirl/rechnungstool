@@ -6,7 +6,7 @@ Dieses Projekt enthält nur das Programm. Firmendaten, Logos und Kundenstamm kom
 ## Aufbau
 - `server.js`, `rechnung.js` (Rechenweg und Rechnungsbild), `ordner.js` (Ablage), `pdfdaten.js`, `datendatei.js`, `update.js`, `public/`: das Programm. Node.js, keine Zusatzpakete
 - `windows/`: Setup (Inno Setup), Start ohne schwarzes Fenster, Prüfung auf Windows
-- `docs/`: Website mit dem Download
+- `docs/`: Website mit Download und Anleitung. Die Bilder darin macht `node werkzeug/bilder.js` mit erfundenen Daten neu
 - `werkzeug/`: Excel-Import, Datendatei erstellen, Veröffentlichen
 
 ## Entwickeln

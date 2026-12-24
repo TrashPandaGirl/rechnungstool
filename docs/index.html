@@ -12,7 +12,7 @@
 html { scroll-behavior: smooth }
 body { margin: 0; font: 19px/1.5 "Segoe UI", Arial, sans-serif; color: var(--schwarz); background: var(--flaeche) }
 .kopf { background: var(--schwarz); color: #fff; border-bottom: 6px solid var(--gruen) }
-.kopf > div, main { max-width: 860px; margin: auto; padding: 0 24px }
+.kopf > div, main { max-width: 960px; margin: auto; padding: 0 24px }
 .kopf > div { padding-top: 56px; padding-bottom: 56px }
 h1 { font-size: clamp(32px, 6vw, 48px); line-height: 1.1; margin: 0 0 12px }
 h2 { font-size: 28px; line-height: 1.2; margin: 56px 0 8px }
@@ -25,7 +25,7 @@ p { margin: 0 0 12px; max-width: 60ch }
 .kopf :focus-visible { outline-color: #fff }
 .kopf .klein { margin: 16px 0 0; color: #d6d8d2; font-size: 17px }
 ol { list-style: none; margin: 24px 0 0; padding: 0; counter-reset: s }
-ol > li { counter-increment: s; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 12px 36px; align-items: center; padding: 28px 0; border-top: 1px solid var(--linie) }
+ol > li { counter-increment: s; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px 36px; align-items: center; padding: 28px 0; border-top: 1px solid var(--linie) }
 h3::before { content: counter(s) ". " }
 .bild { border-radius: 6px; font-size: 15px; line-height: 1.35; box-shadow: 0 2px 10px rgba(0,0,0,.16); background: #fff; padding: 14px 16px }
 .bild b { display: block }
@@ -49,6 +49,29 @@ details p { margin: 8px 0 4px }
 main { padding-bottom: 72px }
 @media (max-width: 760px) { ol > li { grid-template-columns: minmax(0, 1fr) } .bild { max-width: 330px } .kopf > div { padding-top: 36px; padding-bottom: 36px } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+h2.gross { font-size: clamp(30px, 5vw, 40px); margin-top: 88px; padding-top: 48px; border-top: 6px solid var(--gruen) }
+section h3 { font-size: 27px; line-height: 1.2; margin: 0 0 12px }
+section h3::before { content: none }
+h4 { font-size: 20px; margin: 36px 0 6px }
+section { padding: 48px 0 20px; border-top: 1px solid var(--linie) }
+h2, section, #anleitung { scroll-margin-top: 12px }
+main a { color: var(--gruen-dunkel) }
+.klein a { color: #fff }
+nav ul { list-style: none; margin: 20px 0 48px; padding: 0; columns: 2; column-gap: 36px }
+nav li { break-inside: avoid; border-bottom: 1px solid var(--linie) }
+nav a { display: block; padding: 11px 0; font-weight: 600 }
+figure { margin: 18px 0 24px }
+figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--linie); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.12) }
+figcaption { margin-top: 8px; font-size: 16px; color: var(--grau) }
+ol figure { margin: 0 0 14px }
+section ul { margin: 0 0 16px; padding-left: 24px; max-width: 60ch }
+section li { margin-bottom: 8px }
+.ohne { list-style: none; padding: 0 }
+.nr { display: inline-block; min-width: 26px; height: 26px; border-radius: 13px; background: #d0021b; color: #fff; font-size: 16px; font-weight: 700; line-height: 26px; text-align: center }
+.tipp { background: #e3efc2; border-radius: 8px; padding: 14px 18px }
+.hoch { font-size: 17px }
+@media (max-width: 760px) { nav ul { columns: 1 } }
+@media print { .kopf .knopf, .hoch, nav { display: none } figure, h3, h4 { break-inside: avoid; break-after: avoid } }
 </style>
 </head>
 <body>
@@ -56,24 +79,115 @@ main { padding-bottom: 72px }
   <h1>Rechnungstool</h1>
   <p>Herunterladen, öffnen, fertig. Entpacken musst du nichts.</p>
   <a class="knopf" href="#" id="download">Herunterladen</a>
-  <p class="klein">Für Windows 11. Bitte direkt am PC öffnen, auf dem du Rechnungen schreibst.</p>
+  <p class="klein">Für Windows 11. Bitte direkt am PC öffnen, auf dem du Rechnungen schreibst.<br>Schon installiert? <a href="#anleitung">Zur Anleitung</a></p>
 </div></header>
 <main>
-  <h2 id="schritte" tabindex="-1">So geht es weiter</h2>
+  <h2 id="schritte" tabindex="-1">So installierst du das Tool</h2>
+  <p>Das machst du nur einmal. Die Fenster von Windows können bei dir etwas anders aussehen.</p>
   <ol>
     <li><div><h3>Die Datei öffnen</h3><p>Rechts oben im Browser erscheint „Rechnungstool-Setup“. Klick auf „Datei öffnen“.</p><p>Warnt der Browser, klick neben der Datei auf die drei Punkte und dann auf „Beibehalten“.</p></div>
       <div class="bild datei" aria-hidden="true"><img src="rechnungstool.ico" alt="" width="32" height="32"><span>Rechnungstool-Setup.exe<br><span class="hier">Datei öffnen</span></span></div></li>
     <li><div><h3>Die blaue Warnung bestätigen</h3><p>Windows kennt das Programm noch nicht und fragt nach. Klick auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.</p><p>Kommt keine Warnung, umso besser.</p></div>
       <div class="bild windows" aria-hidden="true"><b>Der Computer wurde durch Windows geschützt</b><span class="hier">Weitere Informationen</span><br><span class="taste hier">Trotzdem ausführen</span></div></li>
     <li><div><h3>Auf „Installieren“ klicken</h3><p>Danach öffnet sich das Rechnungstool. Ab jetzt findest du es immer über das Symbol am Desktop.</p></div>
-      <div class="bild symbol" aria-hidden="true"><img src="rechnungstool.ico" alt="" width="64" height="64">Rechnungstool</div></li>
-    <li><div><h3>Nur beim ersten Mal: eure Daten auswählen</h3><p>Das Tool fragt einmal nach der Datei mit Firmendaten und Kunden. Sie liegt auf dem USB-Stick, den du bekommen hast.</p></div>
-      <div class="bild" aria-hidden="true"><b>Einmalig einrichten</b><span class="hier">Datei auswählen</span></div></li>
+      <div><figure><img src="bilder/setup.webp" width="596" height="462" alt="Das Installationsfenster mit dem Knopf „Installieren“ rechts unten" loading="lazy"></figure><div class="bild symbol" aria-hidden="true"><img src="rechnungstool.ico" alt="" width="64" height="64">Rechnungstool</div></div></li>
+    <li><div><h3>Nur beim ersten Mal: eure Daten auswählen</h3><p>Das Tool fragt einmal nach der Datei mit Firmendaten und Kunden. Sie liegt auf dem USB-Stick, den du bekommen hast, und heißt „Firmendaten.rechnungsdaten“.</p><p>Steckt sie in einer ZIP-Datei, klick diese zuerst mit der rechten Maustaste an und wähle „Alle extrahieren“.</p></div>
+      <div><figure><img src="bilder/einrichten.webp" width="620" height="248" alt="Beim ersten Start: Knopf „Datei auswählen“" loading="lazy"></figure></div></li>
   </ol>
 
-  <h2>Gut zu wissen</h2>
+  <h2 id="anleitung" class="gross">Anleitung</h2>
+  <p>Such dir aus, was du gerade brauchst. Die Kunden auf den Bildern sind erfunden. Rot umrandet ist immer die Stelle, um die es geht.</p>
+  <nav aria-label="Inhalt der Anleitung"><ul><li><a href="#ueben">Zuerst in Ruhe üben</a></li><li><a href="#einstellungen">Einmal die Einstellungen ansehen</a></li><li><a href="#rechnung">Eine Rechnung schreiben</a></li><li><a href="#drucken">Drucken und verschicken</a></li><li><a href="#kunde">Neuer Kunde oder neues Auto</a></li><li><a href="#fehler">Ein Fehler in einer fertigen Rechnung</a></li><li><a href="#echt">Wenn du genug geübt hast: richtig starten</a></li><li><a href="#neu">Eine neue Version</a></li><li><a href="#sichern">Damit nichts verloren geht</a></li></ul></nav>
+  <section id="ueben"><h3>Zuerst in Ruhe üben</h3>
+<p>Am Anfang ist der <strong>Testmodus</strong> eingeschaltet. Du erkennst ihn am gelben Balken. Solange er da ist, kannst du nichts falsch machen: Keine Nummer zählt, und auf jeder Rechnung steht groß TEST.</p>
+<figure><img src="bilder/testmodus.webp" width="1200" height="116" alt="Oben im Tool: gelber Balken mit der Aufschrift Testmodus" loading="lazy"></figure>
+<p>Schreib ein paar Übungsrechnungen und druck sie auch aus. Mit „Test zurücksetzen“ löschst du alle Übungen und beginnst von vorne.</p>
+<p class="hoch"><a href="#anleitung">Zurück zur Übersicht</a></p></section>
+  <section id="einstellungen"><h3>Einmal die Einstellungen ansehen</h3>
+<p>Klick oben auf „Einstellungen“. Drei Dinge solltest du einmal prüfen. Jede Änderung wird sofort gespeichert.</p>
+<h4>Dein Stundensatz</h4>
+<p>Trag ein, was eine Arbeitsstunde ohne MwSt. kostet. Der Betrag steht dann in jeder neuen Rechnung schon drin.</p>
+<figure><img src="bilder/stundensatz.webp" width="788" height="192" alt="Einstellungen: Feld „Üblicher Stundensatz netto“" loading="lazy"></figure>
+<h4>Wohin die Rechnungen kommen</h4>
+<p>Das Tool speichert jede fertige Rechnung als PDF im Ordner „Firma“ auf dem Desktop. Es legt für jedes Jahr und jeden Kunden selbst einen Ordner an. Passt das Bild zu deinen Ordnern, musst du nichts tun.</p>
+<p>Liegt „Firma“ woanders? Dann klick auf „Durchsuchen“ und wähl den Ordner aus.</p>
+<figure><img src="bilder/ordner.webp" width="788" height="879" alt="Einstellungen: Ordner Firma, darin Buchhaltung mit Jahr, darin Rechnungen und Rechnungen bar, darin ein Ordner je Kunde" loading="lazy"><figcaption>Den Ordner „TEST“ gibt es nur zum Üben.</figcaption></figure>
+<h4>Dein Papier</h4>
+<p>Druckst du auf weißes Papier, lass alles so. Der Briefkopf wird mitgedruckt. Verwendest du fertig bedrucktes Briefpapier, wähl hier „Vorgedrucktes Briefpapier“.</p>
+<figure><img src="bilder/papier.webp" width="788" height="226" alt="Einstellungen: Auswahl, auf welches Papier gedruckt wird" loading="lazy"></figure>
+<p class="hoch"><a href="#anleitung">Zurück zur Übersicht</a></p></section>
+  <section id="rechnung"><h3>Eine Rechnung schreiben</h3>
+<h4>1. Neue Rechnung beginnen</h4>
+<p>Klick rechts oben auf „Neue Rechnung“.</p>
+<figure><img src="bilder/liste.webp" width="1200" height="423" alt="Die Liste aller Rechnungen, rechts oben der Knopf „Neue Rechnung“" loading="lazy"></figure>
+<h4>2. Kunde und Auto auswählen</h4>
+<p>Tipp in das Suchfeld <span class="nr">1</span> den Namen oder das Kennzeichen. Klick dann auf das Auto <span class="nr">2</span>, um das es geht.</p>
+<figure><img src="bilder/kunde-suchen.webp" width="1186" height="337" alt="Kundensuche: oben das Suchfeld, darunter Kunden mit ihren Autos" loading="lazy"></figure>
+<h4>3. Rechnung oder Barrechnung?</h4>
+<p>Zahlt der Kunde später, bleib bei „Rechnung“. Hat er schon bar bezahlt, klick auf „Barrechnung“ <span class="nr">1</span>. Die Nummer vergibt das Tool selbst.</p>
+<p>Das Datum von heute steht schon da. Trag noch den KM-Stand <span class="nr">2</span> ein.</p>
+<figure><img src="bilder/rechnung-kopf.webp" width="668" height="428" alt="Oberer Teil der Rechnung: Auswahl Rechnung oder Barrechnung, Kunde, Datum und KM-Stand" loading="lazy"></figure>
+<h4>4. Material und Teile eintragen</h4>
+<p>Jede Zeile ist ein Teil: Bezeichnung, Menge und Preis ohne MwSt. Hast du etwas schon einmal verrechnet, schlägt das Tool es mit dem letzten Preis vor. Klick einfach darauf. Den Preis kannst du danach noch ändern.</p>
+<figure><img src="bilder/positionen.webp" width="619" height="265" alt="Beim Tippen von „brems“ erscheint der Vorschlag „Bremsbeläge vorne“ mit dem letzten Preis" loading="lazy"><figcaption>Am Anfang gibt es noch keine Vorschläge. Mit jeder fertigen Rechnung werden es mehr.</figcaption></figure>
+<p>Reichen drei Zeilen nicht, klick darunter auf „Weitere Position“. Das kleine ✕ entfernt eine Zeile.</p>
+<h4>5. Arbeitszeit eintragen und fertigstellen</h4>
+<p>Trag die Stunden <span class="nr">1</span> ein und schau, ob der Stundensatz <span class="nr">2</span> stimmt. MwSt. und Summe rechnet das Tool aus.</p>
+<figure><img src="bilder/summen.webp" width="672" height="560" alt="Unterer Teil der Rechnung: Arbeitszeit, Stundensatz, Summen und der Knopf „Rechnung fertigstellen“" loading="lazy"></figure>
+<p>Rechts siehst du die ganze Zeit, wie die Rechnung aussehen wird. Lies sie noch einmal durch.</p>
+<figure><a href="bilder/vorschau.webp"><img src="bilder/vorschau.webp" width="1494" height="788" alt="Links die Eingabe, rechts die Vorschau der fertigen Rechnung" loading="lazy"></a><figcaption>Zum Vergrößern anklicken.</figcaption></figure>
+<p>Passt alles? Dann klick auf „Rechnung fertigstellen“ <span class="nr">3</span>. Fehlt noch etwas, wird das Feld rot, und unten steht, was zu tun ist.</p>
+<p class="tipp"><strong>Du wirst unterbrochen?</strong> Mach das Fenster einfach zu. Alles ist gespeichert. Die angefangene Rechnung steht als „Entwurf“ in der Liste, dort klickst du sie wieder an.</p>
+<p class="hoch"><a href="#anleitung">Zurück zur Übersicht</a></p></section>
+  <section id="drucken"><h3>Drucken und verschicken</h3>
+<p>Nach dem Fertigstellen öffnet sich das Druckfenster von selbst. Stell dort ein:</p>
+<ul><li><strong>Farbe</strong> (nicht Schwarzweiß)</li><li><strong>einseitig</strong></li><li><strong>Skalierung 100 %</strong>, manchmal heißt das „Tatsächliche Größe“</li></ul>
+<p>Es kommen zwei Ausdrucke: der farbige ist für den Kunden, der schwarzweiße für deinen Ordner. Die Kundenrechnung passt gefaltet in ein Fensterkuvert.</p>
+<figure><img src="bilder/fertig.webp" width="656" height="629" alt="Eine fertige Rechnung mit den Knöpfen „Drucken“ und „PDF mit Briefkopf“" loading="lazy"></figure>
+<p>Willst du später noch einmal drucken, öffne die Rechnung in der Liste und klick auf „Drucken“. Für eine E-Mail nimmst du die gespeicherte PDF-Datei. Wo sie liegt, steht gleich darunter.</p>
+<figure><img src="bilder/blatt.webp" width="492" height="696" alt="Beispiel einer gedruckten Rechnung aus dem Testmodus" loading="lazy"><figcaption>So sieht eine Rechnung aus dem Testmodus aus. Später fehlt das Wort TEST.</figcaption></figure>
+<p class="hoch"><a href="#anleitung">Zurück zur Übersicht</a></p></section>
+  <section id="kunde"><h3>Neuer Kunde oder neues Auto</h3>
+<p><strong>Der Kunde war noch nie da:</strong> Klick bei der Kundensuche auf „Neuer Kunde“, füll die Felder aus und klick auf „Speichern“.</p>
+<p><strong>Der Kunde hat ein neues Auto:</strong> Such ihn und klick neben seinen Autos auf „Neues Fahrzeug anlegen“. Name und Anschrift sind schon ausgefüllt, die Kundennummer bleibt gleich.</p>
+<figure><img src="bilder/neuer-kunde.webp" width="760" height="667" alt="Fenster „Neuer Kunde“: Beim Tippen des Namens erscheinen Kunden, die es schon gibt" loading="lazy"></figure>
+<p>Beim Tippen des Namens zeigt dir das Tool Kunden, die es schon gibt. Ist der richtige dabei, klick ihn an. So wird niemand doppelt angelegt.</p>
+<p>Hat sich eine Adresse geändert, klick oben auf „Kunden“, such den Kunden und klick auf „Bearbeiten“.</p>
+<p class="hoch"><a href="#anleitung">Zurück zur Übersicht</a></p></section>
+  <section id="fehler"><h3>Ein Fehler in einer fertigen Rechnung</h3>
+<p>Kein Problem. Klick die Rechnung in der Liste an. Weiter unten steht „Stimmt etwas nicht?“ mit drei Möglichkeiten:</p>
+<figure><img src="bilder/korrigieren.webp" width="656" height="431" alt="Drei Knöpfe: Korrigieren, Auf bar umstellen, Stornieren" loading="lazy"></figure>
+<ul class="ohne"><li><span class="nr">1</span> <strong>Korrigieren:</strong> Du hast dich vertippt oder etwas vergessen. Ausbessern und auf „Korrektur übernehmen“ klicken. Die Nummer bleibt gleich. Hat der Kunde die Rechnung schon, gib ihm die neue.</li>
+<li><span class="nr">2</span> <strong>Auf bar umstellen:</strong> Du hast Rechnung und Barrechnung verwechselt. Das Tool storniert die alte und bereitet die richtige vor. Du prüfst sie und stellst sie fertig.</li>
+<li><span class="nr">3</span> <strong>Stornieren:</strong> Die Rechnung soll gar nicht gelten. Das lässt sich nicht rückgängig machen.</li></ul>
+<p class="hoch"><a href="#anleitung">Zurück zur Übersicht</a></p></section>
+  <section id="echt"><h3>Wenn du genug geübt hast: richtig starten</h3>
+<p>Klick auf „Einstellungen“ und weiter unten auf „Echtbetrieb starten“. Trag die Nummer ein, die deine erste echte Rechnung bekommen soll. Ab dann zählt das Tool selbst weiter.</p>
+<figure><img src="bilder/echtbetrieb.webp" width="760" height="413" alt="Fenster „Echtbetrieb starten?“ mit dem Feld für die erste Rechnungsnummer" loading="lazy"></figure>
+<p>Übungsrechnungen und Kunden, die du beim Üben angelegt oder geändert hast, werden dabei gelöscht. Deine Einstellungen bleiben. Der gelbe Balken verschwindet.</p>
+<p class="tipp"><strong>Doch zu früh?</strong> Solange du noch keine echte Rechnung fertiggestellt hast, kommst du unter „Einstellungen“ zurück in den Testmodus.</p>
+<p class="hoch"><a href="#anleitung">Zurück zur Übersicht</a></p></section>
+  <section id="neu"><h3>Eine neue Version</h3>
+<p>Gibt es etwas Neues, erscheint oben ein grüner Balken. Klick auf „Jetzt aktualisieren“ und lass das Fenster offen. Nach etwa einer Minute geht es von selbst weiter.</p>
+<figure><img src="bilder/aktualisieren.webp" width="1200" height="181" alt="Grüner Balken „Neue Version verfügbar“ mit dem Knopf „Jetzt aktualisieren“" loading="lazy"></figure>
+<p>Kunden, Rechnungen und Einstellungen bleiben. Hast du gerade keine Zeit, arbeite einfach weiter und klick später.</p>
+<p>Du kannst auch selbst nachsehen: „Einstellungen“, ganz unten „Nach neuer Version suchen“.</p>
+<figure><img src="bilder/programm.webp" width="788" height="189" alt="Einstellungen: Knopf „Nach neuer Version suchen“" loading="lazy"></figure>
+<p class="hoch"><a href="#anleitung">Zurück zur Übersicht</a></p></section>
+  <section id="sichern"><h3>Damit nichts verloren geht</h3>
+<p>Rechnungen und Kunden gibt es nur auf deinem PC. Kopiere deshalb am besten einmal in der Woche zwei Ordner auf eine externe Festplatte oder einen USB-Stick:</p>
+<ul><li><strong>„Firma“</strong> auf dem Desktop. Darin sind alle fertigen Rechnungen.</li>
+<li><strong>„Rechnungstool-Daten“</strong>. Darin sind Kunden, Entwürfe und Einstellungen. So findest du ihn: Öffne einen beliebigen Ordner, klick oben in die Adresszeile, tipp <strong>%localappdata%</strong> und drück Enter.</li></ul>
+<p>Heb den USB-Stick mit euren Firmendaten gut auf.</p>
+<p>Öffne die gespeicherten PDF-Dateien ruhig, aber ändere sie nicht mit einem anderen Programm. Zum Ausbessern nimm immer „Korrigieren“ im Tool.</p>
+<p class="hoch"><a href="#anleitung">Zurück zur Übersicht</a></p></section>
+
+  <h2 id="fragen">Wenn etwas nicht klappt</h2>
+  <details><summary>Ich finde das Tool nicht mehr.</summary><p>Klick unten auf das Windows-Zeichen und tipp „Rechnungstool“. Dort kannst du es öffnen.</p></details>
+  <details><summary>Es kommt nichts aus dem Drucker.</summary><p>Schau, ob der Drucker eingeschaltet ist und Papier hat. Öffne dann die Rechnung in der Liste und klick noch einmal auf „Drucken“. Die Rechnung wird dadurch nicht doppelt angelegt.</p></details>
+  <details><summary>Die Schrift sitzt im Kuvertfenster schief.</summary><p>Im Druckfenster muss die Skalierung auf 100 % stehen. Bei vorgedrucktem Briefpapier kannst du den Druck unter „Einstellungen“, „Drucken“ verschieben.</p></details>
   <details><summary>Muss ich für eine neue Version wieder hierher?</summary><p>Nein. Das Tool sagt dir oben Bescheid, und du klickst dort auf „Jetzt aktualisieren“.</p></details>
-  <details><summary>Das Tool geht nicht mehr. Was tun?</summary><p>Starte zuerst den PC neu. Hilft das nicht, lade das Tool hier noch einmal herunter und installiere es einfach darüber. Kunden, Rechnungen und Einstellungen bleiben erhalten.</p></details>
+  <details><summary>Das Tool geht nicht mehr. Was tun?</summary><p>Starte zuerst den PC neu. Hilft das nicht, lade es hier noch einmal herunter und installiere es einfach darüber. Kunden, Rechnungen und Einstellungen bleiben erhalten.</p></details>
   <details><summary>Sind unsere Kundendaten im Internet?</summary><p>Nein. Kunden und Rechnungen liegen nur auf deinem PC. Hier gibt es nur das leere Programm.</p></details>
 </main>
 <script>
