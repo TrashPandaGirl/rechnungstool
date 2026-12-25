@@ -516,7 +516,8 @@ test('E-Mail als Datei: Empfänger, Betreff mit Umlauten, Text und PDF', (t) => 
   const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-')); t.after(() => fs.rmSync(ordner, { recursive: true }));
   const pdf = path.join(ordner, '27001_Jörg.pdf'); fs.writeFileSync(pdf, '%PDF-Inhalt');
   const betreff = 'Rechnung 27001 – Größe über alles und noch länger 😀';
-  const e = M.eml({ an: 'a@b.at; c@d.at', betreff, text: 'Grüße\n\n<b> & $1', pdf });
+  const e = M.eml({ an: 'a@b.at; c@d.at', von: 'office@b.at', betreff, text: 'Grüße\n\n<b> & $1', pdf });
+  assert.ok(e.startsWith('From: office@b.at\r\n'));
   assert.ok(e.includes('To: a@b.at, c@d.at\r\n') && e.includes('X-Unsent: 1'));
   const roh = e.split('Subject: ')[1].split('\r\nX-Unsent')[0];
   assert.equal(roh.split('\r\n ').map((w) => Buffer.from(w.slice(10, -2), 'base64').toString()).join(''), betreff);
@@ -529,6 +530,7 @@ test('Rechnung per E-Mail: Adresse beim Kunden, änderbarer Text, richtige Werte
   // Datenbank einer älteren Version ohne die neuen Spalten
   const { DatabaseSync } = require('node:sqlite'), alt = new DatabaseSync(path.join(ordner, 'rechnungen.db'));
   alt.exec(fs.readFileSync(path.join(__dirname, '../schema.sql'), 'utf8')); alt.exec("ALTER TABLE kunden DROP COLUMN email; ALTER TABLE kunden DROP COLUMN anrede; INSERT INTO kunden(nr, name, adresse, ort, type) VALUES('1', 'Huber Eva', 'Weg 1', '5280 Braunau', 'Golf'), ('1', 'Huber Eva', 'Weg 1', '5280 Braunau', 'Polo')"); alt.close();
+  fs.mkdirSync(path.join(ordner, 'firma')); fs.writeFileSync(path.join(ordner, 'firma', 'firma.json'), JSON.stringify({ name: 'KFZ Muster', email: 'office@kfz-muster.example' }));
   const app = erstelleApp(ordner, { autoPdf: false, oeffneMail: async (m) => { mails.push(m); return 'outlook'; } });
   await new Promise((ok) => app.server.listen(0, '127.0.0.1', ok));
   const basis = `http://127.0.0.1:${app.server.address().port}`;
@@ -547,7 +549,7 @@ test('Rechnung per E-Mail: Adresse beim Kunden, änderbarer Text, richtige Werte
   await api('PUT', 'kunden/2', { ...(await api('GET', 'kunden/2')), email: ' eva@huber.at , buero@huber.at', anrede: 'Frau' });
   assert.equal((await api('GET', 'kunden/1')).email, 'eva@huber.at; buero@huber.at');
   assert.equal((await api('POST', `rechnungen/${r.id}/mail`)).weg, 'outlook');
-  assert.equal(mails[0].an, 'eva@huber.at; buero@huber.at'); assert.equal(mails[0].pdf, pdf); assert.match(mails[0].betreff, /^TEST: Rechnung 27001/);
+  assert.equal(mails[0].an, 'eva@huber.at; buero@huber.at'); assert.equal(mails[0].von, 'office@kfz-muster.example'); assert.equal(mails[0].pdf, pdf); assert.match(mails[0].betreff, /^TEST: Rechnung 27001/);
   assert.ok(mails[0].text.startsWith('Sehr geehrte Frau Huber,\n\nim Anhang finden Sie die Rechnung 27001 vom 04.01.2027 über € 376,68.'));
   assert.ok(!JSON.stringify((await api('GET', `rechnungen/${r.id}`)).daten).includes('eva@')); // bleibt aus Rechnung und PDF draußen
 

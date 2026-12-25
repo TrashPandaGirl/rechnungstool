@@ -46,6 +46,7 @@ Liegt "Firma" woanders: "Durchsuchen" und den Ordner Firma auswählen.
 RECHNUNG PER E-MAIL
 E-Mail-Adresse und Anrede stehen beim Kunden ("Kunden", "Bearbeiten"). Ist eine Adresse da, öffnet
 "Per E-Mail senden" in Outlook eine fertige E-Mail mit PDF. Verschickt wird erst dort mit "Senden".
+Absender ist immer die E-Mail-Adresse der Firma, wenn sie in Outlook als Konto eingerichtet ist.
 Den Text ändert ihr unter "Einstellungen", "E-Mail an Kunden".
 
 RECHNUNGEN IM ORDNER

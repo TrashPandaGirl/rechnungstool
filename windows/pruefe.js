@@ -35,12 +35,13 @@ function bild(name) {
 const NET = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319';
 const OUTLOOK = `using System; using System.IO; using System.Runtime.InteropServices;
 [assembly: ComVisible(false)]
-[ComVisible(true), Guid("3B0E3C52-7B0F-4F0C-9C52-0F6B5D1C0A11"), ProgId("Outlook.Application"), ClassInterface(ClassInterfaceType.AutoDual)] public class Anwendung { public Nachricht CreateItem(int art) { return new Nachricht(); } }
+[ComVisible(true), Guid("3B0E3C52-7B0F-4F0C-9C52-0F6B5D1C0A11"), ProgId("Outlook.Application"), ClassInterface(ClassInterfaceType.AutoDual)] public class Anwendung { public Anwendung Session { get { return this; } } public Konto[] Accounts { get { return new[] { new Konto("werkstatt@example.org"), new Konto("office@example.org") }; } } public Nachricht CreateItem(int art) { return new Nachricht(); } }
+[ComVisible(true), Guid("3B0E3C52-7B0F-4F0C-9C52-0F6B5D1C0A14"), ClassInterface(ClassInterfaceType.AutoDual)] public class Konto { string a; public Konto() { } public Konto(string adresse) { a = adresse; } public string SmtpAddress { get { return a; } } }
 [ComVisible(true), Guid("3B0E3C52-7B0F-4F0C-9C52-0F6B5D1C0A12"), ClassInterface(ClassInterfaceType.AutoDual)] public class Anhaenge { public string Datei = ""; public object Add(string datei) { if (!File.Exists(datei)) throw new Exception("fehlt"); Datei = datei; return this; } }
 [ComVisible(true), Guid("3B0E3C52-7B0F-4F0C-9C52-0F6B5D1C0A13"), ClassInterface(ClassInterfaceType.AutoDual)] public class Nachricht {
-  string html = ""; Anhaenge a = new Anhaenge(); public string To { get; set; } public string Subject { get; set; } public string Body { get; set; } public int BodyFormat { get { return 2; } }
+  string html = ""; Konto konto = new Konto("werkstatt@example.org"); public Konto SendUsingAccount { get { return konto; } set { konto = value; } } Anhaenge a = new Anhaenge(); public string To { get; set; } public string Subject { get; set; } public string Body { get; set; } public int BodyFormat { get { return 2; } }
   public Anhaenge Attachments { get { return a; } } public Nachricht GetInspector { get { return this; } } public string Caption { get { return Subject; } } public void Activate() { }
-  public void Display() { html = "<html><body lang=DE><p>Signatur</p></body></html>"; }
+  public void Display() { html = "<html><body lang=DE><p>Signatur " + konto.SmtpAddress + "</p></body></html>"; }
   public string HTMLBody { get { return html; } set { html = value; File.WriteAllText(Environment.GetEnvironmentVariable("PUBLIC") + "\\\\mail.txt", string.Join("\\n", new[] { To, Subject, a.Datei, html })); } } }`;
 const installiere = () => execFileSync(setup, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'], { stdio: 'ignore' });
 
@@ -54,7 +55,7 @@ const installiere = () => execFileSync(setup, ['/VERYSILENT', '/SUPPRESSMSGBOXES
 
   schritt('Einrichten');
   assert.equal((await api('GET', 'einstellungen')).firma, '');
-  await api('POST', 'einrichten', D.packe({ firma: { name: 'Muster KFZ', iban: 'AT00' }, bilder: Object.fromEntries(D.BILDER.map((b) => [b, PNG])), kunden: [{ nr: '1', name: 'Jörg Müller', type: 'Golf' }] }));
+  await api('POST', 'einrichten', D.packe({ firma: { name: 'Muster KFZ', iban: 'AT00', email: 'Office@example.org' }, bilder: Object.fromEntries(D.BILDER.map((b) => [b, PNG])), kunden: [{ nr: '1', name: 'Jörg Müller', type: 'Golf' }] }));
 
   schritt('Rechnung mit PDF');
   const kunde = (await api('GET', 'kunden?q=muller')).personen[0].fahrzeuge[0];
@@ -86,7 +87,9 @@ const installiere = () => execFileSync(setup, ['/VERYSILENT', '/SUPPRESSMSGBOXES
   assert.equal((await api('POST', `rechnungen/${r.id}/mail`)).weg, 'outlook');
   const [an, betreff, anhang, text] = fs.readFileSync(post, 'utf8').split('\n');
   assert.equal(an, 'joerg@example.org'); assert.equal(betreff, 'TEST: Rechnung 27001 – Muster KFZ'); assert.match(anhang, /TEST_27001_Jörg_Müller\.pdf$/);
-  assert.match(text, /^<html><body lang=DE><p class=MsoNormal>Sehr geehrter Herr Jörg,<\/p>.*€ 12,00.*Freundliche Grüße.*<p>Signatur<\/p><\/body>/);
+  assert.match(text, /^<html><body lang=DE><p class=MsoNormal>Sehr geehrter Herr Jörg,<\/p>.*€ 12,00.*Freundliche Grüße.*<p>Signatur office@example\.org<\/p><\/body>/); // Konto schon vor dem Anzeigen gesetzt
+  const M = require('../mail.js');
+  assert.equal(await M.oeffne({ an: 'a@example.org', von: 'fehlt@example.org', betreff: 'x', text: 'x', pdf: cs }), 'konto');
   execFileSync(`${NET}\\RegAsm.exe`, [dll, '/unregister', '/nologo', '/silent'], { stdio: 'ignore' });
 
   schritt('E-Mail als Datei, wenn sich Outlook nicht steuern lässt');

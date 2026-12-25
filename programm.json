@@ -1,6 +1,6 @@
 {
-  "version": "1.1.1",
-  "neu": "Neu: Beim Material wird nur noch die Bezeichnung vorgeschlagen, den Preis trägst du selbst ein. Dazu kleine Verbesserungen an der Oberfläche.",
+  "version": "1.1.2",
+  "neu": "Neu: Rechnungen per E-Mail gehen in Outlook immer von der E-Mail-Adresse der Firma weg.",
   "quelle": "https://github.com/TrashPandaGirl/rechnungstool/releases/latest/download/",
   "schluessel": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAd0g9v9UxIxZaLQEZ5K+VFZXE/ivnRqD1NxCnVYyk6cU=\n-----END PUBLIC KEY-----\n"
 }

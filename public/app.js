@@ -280,9 +280,9 @@ function drucke(id) {
 async function sendeMail(id) {
   const b = $('#mail'); b.disabled = true; b.textContent = 'Outlook wird geöffnet …';
   try {
-    const { weg } = await api('POST', `rechnungen/${id}/mail`);
-    $('#mailstand').textContent = weg === 'outlook' ? 'Die E-Mail ist in Outlook offen. Siehst du sie nicht, klick unten in der Taskleiste auf Outlook. Verschickt wird sie erst, wenn du dort auf „Senden“ klickst.'
-      : 'Die E-Mail ist geöffnet. Bitte nachsehen, ob Text und PDF dabei sind, und dann auf „Senden“ klicken.';
+    const { weg, von } = await api('POST', `rechnungen/${id}/mail`);
+    $('#mailstand').textContent = weg === 'konto' ? `Die E-Mail ist in Outlook offen, aber das Konto ${von} wurde dort nicht gefunden. Bitte vor dem Senden bei „Von“ den Absender prüfen.` : weg === 'outlook' ? 'Die E-Mail ist in Outlook offen. Siehst du sie nicht, klick unten in der Taskleiste auf Outlook. Verschickt wird sie erst, wenn du dort auf „Senden“ klickst.'
+      : 'Die E-Mail ist geöffnet. Bitte nachsehen, ob Text, PDF und Absender stimmen, und dann auf „Senden“ klicken.';
   } finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Per E-Mail senden'; } }
 }
 

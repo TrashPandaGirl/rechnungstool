@@ -355,9 +355,9 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
     const r = lade(id), k = kontakt(r.daten.kunde), e = einstellungen();
     if (!r.nr || r.storno) throw new Meldung('Nur fertige, gültige Rechnungen lassen sich per E-Mail senden.', 409);
     if (!k.email) throw new Meldung('Bei diesem Kunden ist noch keine E-Mail-Adresse eingetragen.', 409);
-    const { datei } = await pdf(id, basis), werte = mailWerte(r, R.rechne(r.daten, r.art).gesamt, k.anrede);
+    const { datei } = await pdf(id, basis), werte = mailWerte(r, R.rechne(r.daten, r.art).gesamt, k.anrede), von = M.adressen(firma?.email) || '';
     try {
-      return { an: k.email, weg: await oeffneMail({ an: k.email, betreff: (test ? 'TEST: ' : '') + M.fuelle(e.mailBetreff, werte), text: M.fuelle(e.mailText, werte), pdf: datei }) };
+      return { an: k.email, von, weg: await oeffneMail({ an: k.email, von, betreff: (test ? 'TEST: ' : '') + M.fuelle(e.mailBetreff, werte), text: M.fuelle(e.mailText, werte), pdf: datei }) };
     } catch (f) { console.error(f); throw new Meldung('Die E-Mail ließ sich nicht öffnen. Bitte nachsehen, ob in Outlook ein Fenster auf eine Antwort wartet, und noch einmal versuchen.', 500); }
   }
   const antwort = (id, fenster) => {
