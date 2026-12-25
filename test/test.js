@@ -391,6 +391,7 @@ test('Prüfung nennt Zeile und Feld, je Fehler eine Meldung', () => {
   assert.deepEqual(p.stellen, [{ feld: 'menge', zeile: 2 }]);
   daten.positionen[2] = { text: 'B', menge: '', preis: '18' };
   assert.deepEqual(R.pruefe(daten).fehler, ['Position 3: Die Menge fehlt.']);
+  assert.deepEqual(R.pruefe({ ...daten, positionen: [{ text: 'B', menge: '1', preis: '' }] }).fehler, []); // leerer Preis ist erlaubt
   p = R.pruefe({ ...daten, positionen: [{}], arbeitMenge: 'x', arbeitPreis: '60' });
   assert.deepEqual(p.stellen.map((s) => s.feld), ['arbeitMenge']);
   assert.deepEqual(R.pruefe({ ...daten, positionen: [{}] }).fehler, ['Die Rechnung hat noch keine Position.']);
@@ -405,7 +406,7 @@ test('Arbeitszeit ohne Stundensatz fällt auf, aus dem Ordner bleibt sie lesbar'
   assert.deepEqual(R.pruefe({ ...daten, arbeitMenge: '' }).fehler, ['Die Rechnung hat noch keine Position.']);
 });
 
-test('Unberührte Entwürfe bleiben aus der Liste; Positionen werden mit letztem Preis vorgeschlagen', async (t) => {
+test('Unberührte Entwürfe bleiben aus der Liste; Bezeichnungen werden ohne Preis vorgeschlagen', async (t) => {
   const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-'));
   let app = erstelleApp(ordner, { autoPdf: false }), basis;
   const starte = async () => { await new Promise((ok) => app.server.listen(0, '127.0.0.1', ok)); basis = `http://127.0.0.1:${app.server.address().port}`; };
@@ -430,7 +431,8 @@ test('Unberührte Entwürfe bleiben aus der Liste; Positionen werden mit letztem
   await fertig('Ölwechsel', '80'); await fertig('Reifen Ölstand', '5'); await fertig('ölwechsel ', '90');
   const s = await fertig('Ölfilter', '18'); await api('POST', `rechnungen/${s.id}/storno`);
   const v = await api('GET', `positionen?q=${encodeURIComponent('OL')}`);
-  assert.deepEqual(v.map((x) => [x.name, x.preis, x.anzahl]), [['ölwechsel', '90', 2], ['Reifen Ölstand', '5', 1]]);
+  assert.deepEqual(v, [{ name: 'ölwechsel', anzahl: 2 }, { name: 'Reifen Ölstand', anzahl: 1 }]);
+  assert.deepEqual(await api('GET', `positionen?q=${encodeURIComponent('Reifen Ölstand')}`), []); // steht schon genau so da
   assert.deepEqual(await api('GET', 'positionen?q='), []);
 });
 

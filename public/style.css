@@ -22,6 +22,8 @@ main:has(.arbeit) { max-width: 1980px }
 html { scroll-padding: 16px 0 120px } /* Felder nicht hinter der festen Leiste */
 h1 { font-size: 26px; margin: 0 0 16px }
 h2 { font-size: 19px; margin: 0 0 12px }
+.seitenkopf { justify-content: space-between; margin-bottom: 16px }
+.seitenkopf h1 { margin: 0 }
 button, .knopf { font: inherit; display: inline-block; min-height: 44px; padding: 8px 18px; border: 1px solid #8b8e86; border-radius: 6px; background: #fff; color: var(--schwarz); cursor: pointer; text-decoration: none }
 button:hover, .knopf:hover { background: #ecefe6 }
 .haupt { background: var(--gruen); border-color: var(--gruen); font-weight: 600 }
@@ -70,6 +72,7 @@ tbody tr[data-id]:hover, tbody tr[data-id]:focus-visible { background: #f1f7e0 }
 .positionen td { padding: 4px 4px 4px 0; border: 0 }
 .positionen th { border: 0; padding: 0 4px 2px 0 }
 .positionen .zahl { padding-right: 8px }
+.positionen th.zahl, .positionen [data-summe] { padding-right: 12px } /* auf einer Linie mit den Zahlen in den Feldern */
 .positionen textarea { min-height: 44px; field-sizing: content; resize: none }
 .positionen [data-summe] { line-height: 44px }
 .positionen button { padding: 0; width: 44px }
@@ -118,11 +121,11 @@ button.fahrzeug:hover { background: #f1f7e0; border-color: var(--gruen-dunkel) }
 dialog { border: 0; border-radius: 10px; padding: 24px; width: min(760px, 94vw); box-shadow: 0 12px 48px rgba(0,0,0,.35) }
 dialog::backdrop { background: rgba(0,0,0,.45) }
 dialog .raster { margin-bottom: 16px }
+dialog h3 { margin: 6px 0 -6px }
 .breit { grid-column: 1 / -1 }
 .vorschlagsfeld { position: relative }
 .vorschlaege { position: absolute; z-index: 3; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 0; list-style: none; max-height: 300px; overflow: auto; background: #fff; border: 1px solid #8b8e86; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.2) }
 .vorschlaege li { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--linie) }
-.vorschlagszeile { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px }
 .vorschlaege li:last-child { border-bottom: 0 }
 .vorschlaege li:hover, .vorschlaege li[aria-selected=true] { background: #e3efc2 }
 #meldung { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--schwarz); color: #fff; padding: 12px 20px; border-radius: 8px; max-width: 90vw; z-index: 9 }

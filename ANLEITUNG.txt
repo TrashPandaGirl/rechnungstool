@@ -16,7 +16,7 @@ WAS IHR TESTEN SOLLTET
   übernommen, nur das Fahrzeug ist noch einzutragen. Die Kundennummer bleibt gleich.
 - "Neue Rechnung": Kunden suchen und auf sein Fahrzeug klicken. Oben "Rechnung" oder
   "Barrechnung" wählen, die Nummer (z. B. 27001/bar) steht gleich in der Überschrift.
-- Positionen: Schon verrechnete Bezeichnungen werden beim Tippen samt letztem Preis vorgeschlagen.
+- Positionen: Schon verrechnete Bezeichnungen werden beim Tippen vorgeschlagen, ohne Preis.
   Anklicken oder mit Pfeiltaste und Enter übernehmen. Am Anfang ist die Liste noch leer.
 - Stundensatz einmal unter "Einstellungen" eintragen, dann steht er in jeder neuen Rechnung.
 - Das Druckfenster öffnet sich von selbst. Einstellen: "Farbe", einseitig, Skalierung 100 %.

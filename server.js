@@ -292,19 +292,17 @@ function erstelleApp(hauptOrdner, { autoPdf = true, ordnerDialog = waehleOrdner,
       .map((p) => ({ ...p, fahrzeuge: p.fahrzeuge.length }));
   }
 
-  // Bezeichnungen aus fertigen, gültigen Rechnungen mit dem zuletzt verrechneten Preis, häufige zuerst
+  // Bezeichnungen aus fertigen, gültigen Rechnungen, häufige zuerst. Bewusst ohne Preis: der hängt vom Auto ab
   function suchePositionen(q) {
     const worte = einfach(q).split(/\s+/).filter(Boolean), gefunden = new Map();
     if (!worte.length) return [];
     for (const z of db.prepare(`SELECT daten FROM rechnungen r WHERE nr IS NOT NULL AND art = 'rechnung'
       AND NOT EXISTS (SELECT 1 FROM rechnungen s WHERE s.bezug_id = r.id) ORDER BY fertig_am DESC, id DESC`).all()) {
-      const { datum, positionen } = JSON.parse(z.daten);
-      for (const p of positionen) {
+      for (const p of JSON.parse(z.daten).positionen) {
         const name = p.text.trim(), schluessel = einfach(name).replace(/\s+/g, ' ');
-        if (!name || !worte.every((w) => schluessel.includes(w))) continue;
-        const v = gefunden.get(schluessel) ?? { name, preis: '', datum: '', anzahl: 0 };
+        if (!name || name === q.trim() || !worte.every((w) => schluessel.includes(w))) continue; // steht schon genau so da: nichts vorzuschlagen
+        const v = gefunden.get(schluessel) ?? { name, anzahl: 0 };
         v.anzahl++;
-        if (!v.preis && p.preis.trim()) { v.preis = p.preis.trim(); v.datum = datum; }
         gefunden.set(schluessel, v);
       }
     }

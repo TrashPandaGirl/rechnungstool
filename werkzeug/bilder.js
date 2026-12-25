@@ -94,7 +94,7 @@ const kunden = [
     await groesse(1500, 1500); await gehe(`#/rechnung/${r.id}`);
     await tippe('[name=km]', '61300'); await mache('rechnung-kopf', ['#titel', '.umschalter', '#kunde', '[name=km]'], ['.umschalter', '[name=km]']);
     await tippe('[data-f=text]', 'brems'); await mache('positionen', ['.positionen', '.vorschlaege'], ['.vorschlaege li']);
-    await js("document.querySelector('.vorschlaege li').click(); await new Promise((ok) => setTimeout(ok, 700));");
+    await js("document.querySelector('.vorschlaege li').click(); await new Promise((ok) => setTimeout(ok, 700));"); await tippe('[data-f=preis]', '72');
     await tippe('[name=arbeitMenge]', '1,5'); await tippe('[name=arbeitPreis]', '95'); await tippe('[name=arbeitMenge]', '1,5');
     await js('document.activeElement.blur();'); await mache('summen', [['label', 'Arbeitszeit'], '.summen', '.leiste'], ['[name=arbeitMenge]', '[name=arbeitPreis]', '.leiste .haupt']);
     await groesse(1500, 900); await pause(700); await mache('vorschau', ['#titel', '.leiste', '.vorschau'], ['.vorschau .blatt']);

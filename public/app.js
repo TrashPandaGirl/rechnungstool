@@ -44,7 +44,7 @@ function frage(titel, text, knopf, zweiter) {
 
 // ---------- Kunden
 const FELDER = [['name', 'Name'], ['zusatz', 'Zusatz (z. B. z. Hd.)'], ['adresse', 'Straße und Hausnummer'], ['ort', 'PLZ und Ort'], ['land', 'Land (nur Ausland)'], ['uid', 'UID-Nummer'], ['email', 'E-Mail-Adresse'], ['anrede', 'Anrede in E-Mails'],
-  ['type', 'Fahrzeug'], ['kennzeichen', 'Kennzeichen'], ['erstzulassung', 'Erstzulassung'], ['fahrgestellnr', 'Fahrgestellnummer'], ['motornr', 'Motornummer'], ['notiz', 'Interne Notiz (nicht auf der Rechnung)']];
+  ['type', 'Marke und Modell'], ['kennzeichen', 'Kennzeichen'], ['erstzulassung', 'Erstzulassung'], ['fahrgestellnr', 'Fahrgestellnummer'], ['motornr', 'Motornummer'], ['notiz', 'Interne Notiz (nicht auf der Rechnung)']];
 const ANREDEN = [['', 'Allgemein'], ['Herr', 'Herr'], ['Frau', 'Frau'], ['Familie', 'Familie']];
 const FAHRZEUG = ['type', 'kennzeichen', 'erstzulassung', 'fahrgestellnr', 'motornr'];
 
@@ -105,7 +105,7 @@ function kundenDialog(k = {}, feld) {
     dialog.innerHTML = `<form><h2>${k.id ? `Kunde ${esc(k.nr)} bearbeiten` : k.name ? `Neues Fahrzeug für ${esc(k.name)}` : 'Neuer Kunde'}</h2><div class="raster">
       <div class="breit vorschlagsfeld"><label>Name<input name="name" value="${esc(k.name)}" required autocomplete="off" ${k.id ? '' : 'placeholder="Tippen, um bestehende Kunden zu finden"'}></label>
         <ul id="vorschlaege" class="vorschlaege" role="listbox" aria-label="Bestehende Kunden" hidden></ul></div>
-      ${FELDER.slice(1).map(([f, t]) => `<label class="${f === 'notiz' ? 'breit' : ''}">${t}${f === 'anrede' ? `<select name="anrede">${ANREDEN.map(([w, b]) => `<option value="${w}" ${w === (k.anrede || '') ? 'selected' : ''}>${b}</option>`).join('')}</select><span class="nebentext" id="anredetext"></span>`
+      ${FELDER.slice(1).map(([f, t]) => `${f === 'type' ? '<h3 class="breit">Fahrzeug</h3>' : ''}<label class="${f === 'notiz' ? 'breit' : ''}">${t}${f === 'anrede' ? `<select name="anrede">${ANREDEN.map(([w, b]) => `<option value="${w}" ${w === (k.anrede || '') ? 'selected' : ''}>${b}</option>`).join('')}</select><span class="nebentext" id="anredetext"></span>`
         : `<input name="${f}" value="${esc(k[f])}" autocomplete="off" ${f === 'email' ? 'inputmode="email" placeholder="name@beispiel.at"' : ''}>`}</label>`).join('')}</div>
       ${k.andere ? `<label class="haken" style="margin-bottom:14px"><input type="checkbox" name="auchAndere" checked>Name, Anschrift, UID und E-Mail auch bei ${k.andere === 1 ? 'dem anderen Fahrzeug' : `den ${k.andere} anderen Fahrzeugen`} dieses Kunden ändern</label>` : ''}
       ${k.id ? '' : '<p class="nebentext" id="kundenNr" role="status"></p>'}
@@ -200,7 +200,7 @@ async function seiteListe() {
   if (neu) melde(neu === 1 ? '1 Rechnung aus dem Rechnungsordner übernommen.' : `${neu} Rechnungen aus dem Rechnungsordner übernommen.`);
   const liste = await api('GET', 'rechnungen');
   if (!liste.length) { inhalt.innerHTML = '<h1>Rechnungen</h1><div class="leer"><p>Noch keine Rechnung geschrieben.</p><a class="knopf haupt" href="#/neu">Erste Rechnung schreiben</a></div>'; return; }
-  inhalt.innerHTML = `<div class="zeile" style="justify-content:space-between"><h1>Rechnungen</h1><a class="knopf" href="/rechnungen.csv">Liste für Excel</a></div>
+  inhalt.innerHTML = `<div class="zeile seitenkopf"><h1>Rechnungen</h1><a class="knopf" href="/rechnungen.csv">Liste für Excel</a></div>
     ${konflikte.length ? `<p class="hinweise" style="padding-left:16px">Nicht übernommen, weil die Nummer schon vergeben ist oder die stornierte Rechnung fehlt: ${esc(konflikte.join(', '))}</p>` : ''}
     <input id="filter" type="search" placeholder="Nummer, Name oder Kennzeichen" aria-label="Rechnungen suchen" style="margin-bottom:14px">
     <table><thead><tr><th>Nummer</th><th>Datum</th><th>Kunde</th><th>Fahrzeug</th><th class="zahl">Gesamt €</th><th></th></tr></thead><tbody></tbody></table>`;
@@ -351,9 +351,9 @@ function zeigeEntwurf(r, papier) {
     <div class="block" id="kunde">${kunde()}</div>
     <div class="block raster"><label>Rechnungsdatum<input type="date" name="datum" value="${esc(d.datum)}"></label>
       <label>Leistungszeitpunkt<input name="leistung" value="${esc(d.leistung)}"></label><label>KM-Stand<input name="km" value="${esc(d.km)}"></label></div>
-    <div class="block"><table class="positionen"><thead><tr><th>Material und Teile</th><th style="width:90px">Menge</th><th style="width:120px">Preis netto</th><th class="zahl" style="width:110px">Gesamt</th><th style="width:48px"></th></tr></thead>
+    <div class="block"><table class="positionen"><thead><tr><th>Material und Teile</th><th class="zahl" style="width:90px">Menge</th><th class="zahl" style="width:120px">Preis netto</th><th class="zahl" style="width:110px">Gesamt</th><th style="width:48px"></th></tr></thead>
       <tbody>${start.map(position).join('')}</tbody></table>
-      <button type="button" id="mehr" class="leise">Weitere Position</button>
+      <button type="button" id="mehr" class="leise" style="padding-left:0">Weitere Position</button>
       <div class="raster" style="margin-top:12px"><label>Arbeitszeit (Stunden)<input name="arbeitMenge" inputmode="decimal" value="${esc(d.arbeitMenge)}"></label>
         <label>Stundensatz netto<input name="arbeitPreis" inputmode="decimal" value="${esc(d.arbeitPreis)}"></label>
         <label>MwSt.<select name="mwst">${[20, 13, 10, 0].map((m) => `<option value="${m}" ${m === d.mwst ? 'selected' : ''}>${m} %</option>`).join('')}</select></label></div>
@@ -399,17 +399,17 @@ function zeigeEntwurf(r, papier) {
   formular.oninput = (e) => (e.target.name === 'zahlung' ? sicher(speichere)() : geaendert()); // Nummer gleich anzeigen
   $('#fenster').onchange = (e) => { fenster = e.target.checked; sicher(speichere)(); };
   $('#mehr').onclick = () => { koerper.insertAdjacentHTML('beforeend', position()); koerper.lastElementChild.querySelector('textarea').focus(); };
-  // Bezeichnung aus früheren Rechnungen, samt letztem Preis; danach geht es bei der Menge weiter
+  // Bezeichnung aus früheren Rechnungen, danach geht es bei der Menge weiter
   let listen = 0;
   koerper.addEventListener('focusin', ({ target: feld }) => {
     if (feld.dataset.f !== 'text' || feld.hasAttribute('role')) return;
     feld.insertAdjacentHTML('afterend', `<ul class="vorschlaege" id="positionen${++listen}" role="listbox" aria-label="Aus früheren Rechnungen" hidden></ul>`);
     vorschlagsliste(feld, feld.nextElementSibling, {
       hole: (q) => api('GET', `positionen?q=${encodeURIComponent(q)}`),
-      zeile: (v) => `<span class="vorschlagszeile"><strong>${esc(v.name)}</strong>${v.preis ? `<span class="nebentext">zuletzt € ${esc(v.preis)} am ${datum(v.datum)}</span>` : ''}</span>`,
+      zeile: (v) => esc(v.name),
       waehle: (v) => {
         const f = (n) => $(`[data-f=${n}]`, feld.closest('tr'));
-        feld.value = v.name; if (v.preis) f('preis').value = v.preis; if (!f('menge').value.trim()) f('menge').value = '1';
+        feld.value = v.name; if (!f('menge').value.trim()) f('menge').value = '1';
         geaendert(); f('menge').focus(); f('menge').select();
       },
     });
@@ -627,7 +627,8 @@ async function seiteEinstellungen() {
     const label = feld.closest('label'), wert = feld.value;
     try {
       Object.assign(e, await api('PUT', 'einstellungen', { [feld.name]: wert }));
-      if (feld.value === wert && wert !== e[feld.name]) feld.value = e[feld.name]; // inzwischen Getipptes und die Schreibmarke bleiben feld.removeAttribute('aria-invalid'); $('.feldfehler', label)?.remove();
+      if (feld.value === wert && wert !== e[feld.name]) feld.value = e[feld.name]; // inzwischen Getipptes und die Schreibmarke bleiben
+      feld.removeAttribute('aria-invalid'); $('.feldfehler', label)?.remove();
       melde('Einstellung gespeichert.');
     } catch (f) {
       feld.setAttribute('aria-invalid', 'true'); $('.feldfehler', label)?.remove(); melde('');
